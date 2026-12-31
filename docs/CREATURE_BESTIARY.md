@@ -69,6 +69,18 @@ Cada modelo tiene ID y nombre propios, posición de referencia y parámetros de 
 
 **Estado:** son prototipos visuales ambientales. No tienen colisiones propias, navegación, IA, combate, daño, botín, interacción ni estados de ataque/huida. Las animaciones actuales son ambientales y no equivalen a un conjunto completo de clips.
 
+
+## Segunda familia: criaturas medianas del valle
+
+Se incorporaron tres prototipos 3D procedurales de escala media:
+- **Jabalí Zarzal** (`brambleback`): cuerpo bajo y pesado, colmillos y cresta de espinas dorsales.
+- **Ciervo Lunaclara** (`moonhorn`): silueta alta, cornamenta ramificada y pecho claro.
+- **Zancudo de la Laguna** (`marshstrider`): cuello largo, patas estilizadas y pies anchos para el humedal.
+
+Los tres tienen posiciones de hábitat, desplazamiento ambiental suave y balanceo alternado de patas. La implementación usa mallas low-poly primitivas y materiales compartidos para contener el coste en Android.
+
+**Estado real:** modelos y animación ambiental básica incorporados al código; todavía no hay esqueletos ni clips de animación completos, colisiones individuales, navegación, IA, combate, botín o interacción. La cornamenta y los apéndices son geometría visual estática.
+
 ## Lenguaje de animación
 Cada criatura debe recibir un conjunto de clips o animaciones procedurales equivalentes:
 1. **Idle:** respiración, mirada, antenas/orejas/cola y microgestos.
