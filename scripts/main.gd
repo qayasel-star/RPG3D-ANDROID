@@ -292,13 +292,41 @@ func _process(delta: float) -> void:
 		villager.rotation.y = sin(phase * 0.48) * 0.045
 		var left_arm := villager.get_node_or_null("LeftArm")
 		var right_arm := villager.get_node_or_null("RightArm")
+		var npc_id := str(villager.get_meta("npc_id", ""))
 		if left_arm:
 			left_arm.rotation.x = sin(phase) * 0.035
 		if right_arm:
 			right_arm.rotation.x = -sin(phase * 0.91) * 0.035
+		# Distinct idle gestures communicate each villager's occupation.
+		match npc_id:
+			"npc_maela", "npc_oren":
+				if left_arm:
+					left_arm.rotation.x = sin(phase * 0.72) * 0.10
+				if right_arm:
+					right_arm.rotation.x = -0.08 + sin(phase * 0.72 + 1.2) * 0.07
+			"npc_taren":
+				if right_arm:
+					right_arm.rotation.x = -0.22 + sin(phase * 0.55) * 0.10
+			"npc_iria":
+				if left_arm:
+					left_arm.rotation.x = -0.18 + sin(phase * 1.35) * 0.12
+			"npc_eldo", "npc_borin":
+				if left_arm:
+					left_arm.rotation.x = sin(phase * 1.8) * 0.16
+				if right_arm:
+					right_arm.rotation.x = -sin(phase * 1.8) * 0.16
+			"npc_sella":
+				if right_arm:
+					right_arm.rotation.x = -0.12 + sin(phase * 0.9) * 0.15
+			"npc_nima":
+				villager.rotation.y += sin(phase * 0.42) * 0.025
 		var head := villager.get_node_or_null("Head")
 		if head:
 			head.rotation.y = sin(phase * 0.37) * 0.07
+			if npc_id == "npc_iria" or npc_id == "npc_borin":
+				head.rotation.x = -0.06 + sin(phase * 1.1) * 0.06
+			elif npc_id == "npc_taren":
+				head.rotation.x = sin(phase * 0.48) * 0.045
 
 	for i in range(wildlife_nodes.size()):
 		var animal := wildlife_nodes[i]
