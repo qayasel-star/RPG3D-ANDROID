@@ -83,3 +83,9 @@ El Valle Esmeralda incluye ahora tres prototipos ambientales adicionales: Jabal�
 
 ## Bestiario ampliado
 La guía `docs/CREATURE_BESTIARY.md` reúne familias adicionales de criaturas, siluetas, hábitats, animaciones distintivas, efectos y un plan de producción. Sus 18 conceptos nuevos son diseño pendiente; no deben contabilizarse como modelos implementados. El documento identifica por separado los seis prototipos visuales que sí están presentes en la escena.
+
+
+### Vida acuática de la Laguna de los Ecos
+Se incorporaron cuatro peces ornamentales procedurales de pequeño tamaño, con variaciones de color y proporción. Nadan en trayectorias elípticas suaves bajo la superficie, con oscilación de cola y aleta dorsal para dar movimiento a la laguna y reforzar su identidad como humedal vivo.
+
+**Estado:** fauna ambiental visual. Todavía no incluye captura, pesca, colisiones individuales, cardúmenes inteligentes, interacción, reproducción ni recompensas. Su integración no implica que se haya validado la escena en ejecución.
