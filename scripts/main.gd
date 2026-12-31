@@ -33,6 +33,11 @@ var ambient_clock := 0.0
 var ambient_update_accumulator := 0.0
 var journal_panel: Control
 var inventory_panel: Control
+var interaction_button: Button
+var interaction_hint: Label
+var interaction_target: Node3D
+var collected_resources: Dictionary = {}
+var npc_talk_count: Dictionary = {}
 
 func _ready() -> void:
 	randomize()
@@ -266,6 +271,7 @@ func _process(delta: float) -> void:
 	delta = minf(ambient_update_accumulator, 0.1)
 	ambient_update_accumulator = 0.0
 	ambient_clock += delta
+	_update_interaction_target()
 	for i in range(cloud_nodes.size()):
 		var cloud := cloud_nodes[i]
 		cloud.position.x += delta * (0.16 + float(i % 3) * 0.045)
@@ -2142,6 +2148,41 @@ func _build_hud() -> void:
 	layer.add_child(joystick)
 	joystick.direction_changed.connect(_on_joystick_changed)
 
+	interaction_hint = Label.new()
+	interaction_hint.name = "InteractionHint"
+	interaction_hint.anchor_left = 0.5
+	interaction_hint.anchor_right = 0.5
+	interaction_hint.anchor_top = 1.0
+	interaction_hint.anchor_bottom = 1.0
+	interaction_hint.offset_left = -155
+	interaction_hint.offset_right = 155
+	interaction_hint.offset_top = -151
+	interaction_hint.offset_bottom = -126
+	interaction_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	interaction_hint.add_theme_font_size_override("font_size", 11)
+	interaction_hint.add_theme_color_override("font_color", Color(0.98, 0.88, 0.60))
+	interaction_hint.text = "ACÉRCATE A UN HABITANTE O RECURSO"
+	layer.add_child(interaction_hint)
+
+	interaction_button = Button.new()
+	interaction_button.name = "InteractButton"
+	interaction_button.text = "HABLAR / RECOGER"
+	interaction_button.anchor_left = 0.5
+	interaction_button.anchor_right = 0.5
+	interaction_button.anchor_top = 1.0
+	interaction_button.anchor_bottom = 1.0
+	interaction_button.offset_left = -78
+	interaction_button.offset_right = 78
+	interaction_button.offset_top = -119
+	interaction_button.offset_bottom = -82
+	interaction_button.add_theme_font_size_override("font_size", 10)
+	interaction_button.add_theme_color_override("font_color", Color(0.98, 0.91, 0.72))
+	interaction_button.add_theme_stylebox_override("normal", _class_button_style(Color(0.12, 0.22, 0.16)))
+	interaction_button.add_theme_stylebox_override("hover", _class_button_style(Color(0.18, 0.31, 0.21)))
+	interaction_button.disabled = true
+	interaction_button.pressed.connect(_interact_with_target)
+	layer.add_child(interaction_button)
+
 	var hint := Label.new()
 	hint.text = "EXPLORA Y DESCUBRE"
 	hint.anchor_left = 0.5
@@ -2253,8 +2294,68 @@ func _toggle_journal() -> void:
 		journal_panel.visible = not journal_panel.visible
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and 	event.keycode == KEY_J:
-		_toggle_journal()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_J:
+			_toggle_journal()
+		elif event.keycode == KEY_E:
+			_interact_with_target()
+
+func _update_interaction_target() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(interaction_button):
+		return
+	var nearest: Node3D = null
+	var nearest_distance := 2.65
+	for npc in village_npcs:
+		if not is_instance_valid(npc):
+			continue
+		var distance := player.global_position.distance_to(npc.global_position)
+		if distance < nearest_distance:
+			nearest = npc
+			nearest_distance = distance
+	for resource in resource_visual_nodes:
+		if not is_instance_valid(resource) or resource.get_meta("harvested", false):
+			continue
+		var distance := player.global_position.distance_to(resource.global_position)
+		if distance < nearest_distance:
+			nearest = resource
+			nearest_distance = distance
+	interaction_target = nearest
+	interaction_button.disabled = nearest == null
+	if nearest == null:
+		interaction_button.text = "HABLAR / RECOGER"
+		interaction_hint.text = "ACÉRCATE A UN HABITANTE O RECURSO"
+	elif nearest.has_meta("npc_id"):
+		interaction_button.text = "HABLAR"
+		interaction_hint.text = str(nearest.get_meta("display_name", "Habitante")) + "  •  PULSA E"
+	else:
+		interaction_button.text = "RECOGER"
+		var resource_kind := str(nearest.name).get_slice("_", 0)
+		var resource_names := {"CrystalNode":"Cristal", "OreVein":"Mineral", "HerbPatch":"Hierba", "MushroomCluster":"Hongos"}
+		interaction_hint.text = "RECOGER " + str(resource_names.get(resource_kind, "RECURSO")) + "  •  PULSA E"
+
+func _interact_with_target() -> void:
+	if not is_instance_valid(interaction_target) or not is_instance_valid(player):
+		return
+	if player.global_position.distance_to(interaction_target.global_position) > 2.9:
+		return
+	if interaction_target.has_meta("npc_id"):
+		var npc_id := str(interaction_target.get_meta("npc_id"))
+		var npc_name := str(interaction_target.get_meta("display_name", "Habitante"))
+		var talks := int(npc_talk_count.get(npc_id, 0))
+		var lines := ["El valle parece tranquilo, pero últimamente el silencio llega desde las ruinas.", "Si encuentras una runa extraña, no la fuerces. Primero observa sus símbolos.", "La laguna refleja cosas que no siempre están frente a nosotros."]
+		interaction_hint.text = npc_name + ": «" + lines[talks % lines.size()] + "»"
+		npc_talk_count[npc_id] = talks + 1
+	else:
+		var kind := str(interaction_target.name).get_slice("_", 0)
+		var resource_names := {"CrystalNode":"Cristal", "OreVein":"Mineral", "HerbPatch":"Hierba", "MushroomCluster":"Hongo"}
+		var resource_name := str(resource_names.get(kind, "Recurso"))
+		var amount := int(interaction_target.get_meta("resource_count_preview", 1))
+		collected_resources[resource_name] = int(collected_resources.get(resource_name, 0)) + amount
+		interaction_target.set_meta("harvested", true)
+		interaction_target.visible = false
+		interaction_hint.text = "+" + str(amount) + " " + resource_name + "  •  RECURSO RECOGIDO"
+		interaction_button.disabled = true
+		interaction_target = null
 
 
 func _build_inventory_preview(layer: CanvasLayer) -> void:
