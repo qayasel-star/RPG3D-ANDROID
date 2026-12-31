@@ -15,6 +15,7 @@ var wildlife_nodes: Array[Node3D] = []
 var rabbit_nodes: Array[Node3D] = []
 var bird_nodes: Array[Node3D] = []
 var farm_birds: Array[Node3D] = []
+var monster_nodes: Array[Node3D] = []
 var ambient_motes: Array[Node3D] = []
 var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
@@ -46,6 +47,7 @@ func _ready() -> void:
 	_build_rabbits()
 	_build_birds()
 	_build_farm_birds()
+	_build_monster_roster()
 	_build_ambient_particles()
 	_spawn_player()
 	_build_hud()
@@ -295,6 +297,18 @@ func _process(delta: float) -> void:
 		rabbit.get_node("EarLeft").rotation.z = -0.18 + sin(phase * 0.8) * 0.12
 		rabbit.get_node("EarRight").rotation.z = 0.18 - sin(phase * 0.8) * 0.12
 
+
+	for i in range(monster_nodes.size()):
+		var creature := monster_nodes[i]
+		var phase := ambient_clock * float(creature.get_meta("motion_rate")) + float(i) * 1.43
+		var home: Vector3 = creature.get_meta("home_position")
+		creature.position.x = home.x + sin(phase * 0.38) * float(creature.get_meta("wander_x"))
+		creature.position.z = home.z + cos(phase * 0.31) * float(creature.get_meta("wander_z"))
+		creature.position.y = _terrain_height(creature.position.x, creature.position.z) + sin(phase * 1.7) * float(creature.get_meta("bob_height"))
+		creature.rotation.y = sin(phase * 0.38 + float(i)) * 0.48
+		var head := creature.get_node_or_null("Head")
+		if head:
+			head.rotation.x = sin(phase * 0.8) * 0.10
 
 	for i in range(farm_birds.size()):
 		var chicken := farm_birds[i]
@@ -2024,6 +2038,161 @@ func _select_class(class_id: String, overlay: Control) -> void:
 		player.set_meta("class_selected", true)
 		player.apply_class_visual(class_id)
 	overlay.queue_free()
+
+
+func _build_monster_roster() -> void:
+	# Early-region creature showcase. These are visual/ambient prototypes, not combat actors yet.
+	var roster := [
+		{"id":"mossling","name":"Musguito","kind":0,"pos":Vector2(-19.0, -8.0),"color":Color(0.31,0.57,0.30),"scale":1.0},
+		{"id":"ember_beetle","name":"Escarabajo Brasa","kind":1,"pos":Vector2(17.5, 10.0),"color":Color(0.78,0.31,0.13),"scale":0.9},
+		{"id":"dusk_wolf","name":"Lobo del Ocaso","kind":2,"pos":Vector2(-17.0, 17.0),"color":Color(0.35,0.38,0.43),"scale":1.15},
+		{"id":"crystal_wisp","name":"Luz de Cristal","kind":3,"pos":Vector2(18.0, -17.0),"color":Color(0.30,0.76,0.95),"scale":0.82},
+		{"id":"sporecap","name":"Hongo Errante","kind":4,"pos":Vector2(-19.0, -18.0),"color":Color(0.65,0.42,0.72),"scale":0.95},
+		{"id":"thorn_toad","name":"Sapo Espinaviva","kind":5,"pos":Vector2(14.0, 19.0),"color":Color(0.49,0.55,0.26),"scale":1.05}
+	]
+	for i in range(roster.size()):
+		var data: Dictionary = roster[i]
+		var p: Vector2 = data["pos"]
+		var creature := _make_monster_visual(int(data["kind"]), str(data["id"]), data["color"], float(data["scale"]))
+		creature.position = Vector3(p.x, _terrain_height(p.x, p.y), p.y)
+		creature.set_meta("creature_id", data["id"])
+		creature.set_meta("display_name", data["name"])
+		creature.set_meta("home_position", creature.position)
+		creature.set_meta("motion_rate", 0.62 + float(i % 3) * 0.16)
+		creature.set_meta("wander_x", 0.30 + float(i % 2) * 0.16)
+		creature.set_meta("wander_z", 0.24 + float(i % 3) * 0.10)
+		creature.set_meta("bob_height", 0.035 if int(data["kind"]) in [0,3,4] else 0.012)
+		creature.set_meta("combat_ready", false)
+		monster_nodes.append(creature)
+		world_root.add_child(creature)
+
+func _make_monster_visual(kind: int, creature_id: String, tint: Color, size_factor: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Creature_" + creature_id
+	root.scale = Vector3.ONE * size_factor
+	var hide := _material(tint)
+	var dark := _material(tint.darkened(0.42))
+	var accent := _material(tint.lightened(0.28))
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	var body_mesh := SphereMesh.new()
+	body_mesh.radial_segments = 9
+	body_mesh.rings = 5
+	if kind == 2:
+		body_mesh.radius = 0.38
+		body_mesh.height = 0.72
+		body.scale = Vector3(1.0, 0.82, 1.45)
+	elif kind == 1:
+		body_mesh.radius = 0.34
+		body_mesh.height = 0.48
+		body.scale = Vector3(1.0, 0.72, 1.25)
+	elif kind == 3:
+		body_mesh.radius = 0.30
+		body_mesh.height = 0.58
+	else:
+		body_mesh.radius = 0.36
+		body_mesh.height = 0.62
+	body.mesh = body_mesh
+	body.position.y = 0.42
+	body.material_override = hide
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	head.name = "Head"
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.20 if kind != 2 else 0.23
+	head_mesh.height = 0.34
+	head_mesh.radial_segments = 8
+	head_mesh.rings = 4
+	head.mesh = head_mesh
+	head.position = Vector3(0, 0.53, -0.32)
+	head.material_override = hide
+	root.add_child(head)
+	if kind == 0:
+		for j in range(3):
+			var leaf := MeshInstance3D.new()
+			var leaf_mesh := PrismMesh.new()
+			leaf_mesh.size = Vector3(0.16, 0.38, 0.12)
+			leaf.mesh = leaf_mesh
+			leaf.position = Vector3((float(j)-1.0)*0.20, 0.73, 0.03)
+			leaf.rotation.z = (float(j)-1.0)*0.42
+			leaf.material_override = accent
+			root.add_child(leaf)
+	elif kind == 1:
+		for j in range(6):
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CylinderMesh.new()
+			leg_mesh.top_radius = 0.035
+			leg_mesh.bottom_radius = 0.045
+			leg_mesh.height = 0.28
+			leg.mesh = leg_mesh
+			leg.position = Vector3(-0.31 if j < 3 else 0.31, 0.26, (float(j % 3)-1.0)*0.20)
+			leg.rotation.z = -0.65 if j < 3 else 0.65
+			leg.material_override = dark
+			root.add_child(leg)
+		for side in [-1.0,1.0]:
+			var horn := MeshInstance3D.new()
+			var horn_mesh := PrismMesh.new()
+			horn_mesh.size = Vector3(0.14,0.30,0.12)
+			horn.mesh = horn_mesh
+			horn.position = Vector3(side*0.19,0.60,-0.38)
+			horn.material_override = accent
+			root.add_child(horn)
+	elif kind == 2:
+		for side in [-1.0,1.0]:
+			var ear := MeshInstance3D.new()
+			var ear_mesh := PrismMesh.new()
+			ear_mesh.size = Vector3(0.15,0.34,0.13)
+			ear.mesh = ear_mesh
+			ear.position = Vector3(side*0.15,0.79,-0.34)
+			ear.material_override = dark
+			root.add_child(ear)
+	elif kind == 3:
+		var halo := MeshInstance3D.new()
+		var halo_mesh := TorusMesh.new()
+		halo_mesh.inner_radius = 0.35
+		halo_mesh.outer_radius = 0.39
+		halo.mesh = halo_mesh
+		halo.position.y = 0.42
+		halo.rotation.x = PI*0.5
+		halo.material_override = accent
+		root.add_child(halo)
+		body.position.y = 0.52
+	elif kind == 4:
+		var cap := MeshInstance3D.new()
+		var cap_mesh := SphereMesh.new()
+		cap_mesh.radius = 0.42
+		cap_mesh.height = 0.22
+		cap.mesh = cap_mesh
+		cap.position.y = 0.79
+		cap.scale = Vector3(1.3,0.65,1.1)
+		cap.material_override = accent
+		root.add_child(cap)
+		for j in range(4):
+			var spot := MeshInstance3D.new()
+			var spot_mesh := SphereMesh.new()
+			spot_mesh.radius = 0.055
+			spot.mesh = spot_mesh
+			spot.position = Vector3(cos(float(j)*1.57)*0.25,0.88,sin(float(j)*1.57)*0.20)
+			spot.material_override = dark
+			root.add_child(spot)
+	elif kind == 5:
+		for side in [-1.0,1.0]:
+			var eye := MeshInstance3D.new()
+			var eye_mesh := SphereMesh.new()
+			eye_mesh.radius = 0.055
+			eye.mesh = eye_mesh
+			eye.position = Vector3(side*0.15,0.72,-0.43)
+			eye.material_override = accent
+			root.add_child(eye)
+		for j in range(3):
+			var spine := MeshInstance3D.new()
+			var spine_mesh := PrismMesh.new()
+			spine_mesh.size = Vector3(0.14,0.22,0.12)
+			spine.mesh = spine_mesh
+			spine.position = Vector3((float(j)-1.0)*0.20,0.75,0.12)
+			spine.material_override = dark
+			root.add_child(spine)
+	return root
 
 
 func _build_resource_visuals() -> void:
