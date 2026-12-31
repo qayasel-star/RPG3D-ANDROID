@@ -324,6 +324,11 @@ func _process(delta: float) -> void:
 		var ear := critter.get_node_or_null("EarLeft")
 		if ear:
 			ear.rotation.z = -0.22 + sin(phase * 1.5) * 0.12
+		var wing_l := critter.get_node_or_null("WingL")
+		var wing_r := critter.get_node_or_null("WingR")
+		if wing_l and wing_r:
+			wing_l.rotation.z = sin(ambient_clock * 13.0 + float(i)) * 0.62
+			wing_r.rotation.z = -sin(ambient_clock * 13.0 + float(i)) * 0.62
 
 	for i in range(farm_birds.size()):
 		var chicken := farm_birds[i]
