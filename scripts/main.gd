@@ -11,6 +11,7 @@ var world_root: Node3D
 var cloud_nodes: Array[Node3D] = []
 var firefly_nodes: Array[Node3D] = []
 var butterfly_nodes: Array[Node3D] = []
+var wildlife_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 
 func _ready() -> void:
@@ -27,6 +28,7 @@ func _ready() -> void:
 	_build_sky_details()
 	_build_butterflies()
 	_build_landmarks()
+	_build_wildlife()
 	_spawn_player()
 	_build_hud()
 
@@ -220,6 +222,122 @@ func _process(delta: float) -> void:
 		var wing_flap := sin(ambient_clock * 15.0 + float(i)) * 0.75
 		butterfly.get_node("LeftWing").rotation.y = wing_flap
 		butterfly.get_node("RightWing").rotation.y = -wing_flap
+
+	for i in range(wildlife_nodes.size()):
+		var animal := wildlife_nodes[i]
+		var phase := ambient_clock * 1.35 + float(i) * 2.15
+		var gait := sin(phase) * 0.22
+		animal.position.x = animal.get_meta("home_x") + sin(phase * 0.32) * 0.55
+		animal.position.z = animal.get_meta("home_z") + cos(phase * 0.27) * 0.48
+		animal.rotation.y = sin(phase * 0.32 + float(i)) * 0.32
+		animal.get_node("FrontLeftLeg").rotation.x = gait
+		animal.get_node("BackRightLeg").rotation.x = gait
+		animal.get_node("FrontRightLeg").rotation.x = -gait
+		animal.get_node("BackLeftLeg").rotation.x = -gait
+		animal.get_node("Head").rotation.x = sin(phase * 0.55) * 0.045
+
+
+func _build_wildlife() -> void:
+	# Small stylized deer make the clearing feel inhabited; movement is ambient only.
+	var deer_positions := [Vector2(-13.0, -8.0), Vector2(15.0, -12.0), Vector2(-17.0, 13.0), Vector2(18.0, 16.0)]
+	for i in range(deer_positions.size()):
+		var p: Vector2 = deer_positions[i]
+		var deer := _make_deer(i)
+		deer.position = Vector3(p.x, _terrain_height(p.x, p.y), p.y)
+		deer.set_meta("home_x", p.x)
+		deer.set_meta("home_z", p.y)
+		wildlife_nodes.append(deer)
+		world_root.add_child(deer)
+
+func _make_deer(index: int) -> Node3D:
+	var deer := Node3D.new()
+	deer.name = "MeadowDeer_%02d" % index
+	var coat_colors := [Color(0.48, 0.29, 0.16), Color(0.58, 0.37, 0.21), Color(0.43, 0.25, 0.15), Color(0.64, 0.43, 0.25)]
+	var coat := _material(coat_colors[index % coat_colors.size()])
+	var dark := _material(Color(0.22, 0.14, 0.10))
+	var cream := _material(Color(0.83, 0.72, 0.54))
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.28
+	body_mesh.height = 1.12
+	body_mesh.radial_segments = 9
+	body_mesh.rings = 5
+	body.mesh = body_mesh
+	body.rotation.z = PI * 0.5
+	body.position = Vector3(0, 0.78, 0)
+	body.material_override = coat
+	deer.add_child(body)
+	var chest := MeshInstance3D.new()
+	var chest_mesh := SphereMesh.new()
+	chest_mesh.radius = 0.29
+	chest_mesh.height = 0.66
+	chest_mesh.radial_segments = 9
+	chest_mesh.rings = 5
+	chest.mesh = chest_mesh
+	chest.position = Vector3(0, 0.78, -0.39)
+	chest.material_override = cream
+	deer.add_child(chest)
+	var head := MeshInstance3D.new()
+	head.name = "Head"
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.22
+	head_mesh.height = 0.42
+	head_mesh.radial_segments = 9
+	head_mesh.rings = 5
+	head.mesh = head_mesh
+	head.position = Vector3(0, 1.05, -0.66)
+	head.material_override = coat
+	deer.add_child(head)
+	var muzzle := MeshInstance3D.new()
+	var muzzle_mesh := SphereMesh.new()
+	muzzle_mesh.radius = 0.12
+	muzzle_mesh.height = 0.18
+	muzzle.mesh = muzzle_mesh
+	muzzle.position = Vector3(0, 0.98, -0.84)
+	muzzle.material_override = cream
+	deer.add_child(muzzle)
+	for side in [-1.0, 1.0]:
+		var ear := MeshInstance3D.new()
+		var ear_mesh := SphereMesh.new()
+		ear_mesh.radius = 0.075
+		ear_mesh.height = 0.28
+		ear.mesh = ear_mesh
+		ear.position = Vector3(side * 0.19, 1.24, -0.61)
+		ear.rotation.z = side * -0.55
+		ear.material_override = dark
+		deer.add_child(ear)
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.035
+		eye_mesh.height = 0.05
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.17, 1.09, -0.82)
+		eye.material_override = dark
+		deer.add_child(eye)
+	var leg_names := ["FrontLeftLeg", "FrontRightLeg", "BackLeftLeg", "BackRightLeg"]
+	for j in range(leg_names.size()):
+		var leg := MeshInstance3D.new()
+		leg.name = leg_names[j]
+		var leg_mesh := CylinderMesh.new()
+		leg_mesh.top_radius = 0.055
+		leg_mesh.bottom_radius = 0.045
+		leg_mesh.height = 0.56
+		leg_mesh.radial_segments = 7
+		leg.mesh = leg_mesh
+		var side := -1.0 if j % 2 == 0 else 1.0
+		var front := j < 2
+		leg.position = Vector3(side * 0.17, 0.31, -0.31 if front else 0.34)
+		leg.material_override = dark
+		deer.add_child(leg)
+	var tail := MeshInstance3D.new()
+	var tail_mesh := SphereMesh.new()
+	tail_mesh.radius = 0.10
+	tail_mesh.height = 0.18
+	tail.mesh = tail_mesh
+	tail.position = Vector3(0, 0.91, 0.56)
+	tail.material_override = cream
+	deer.add_child(tail)
+	return deer
 
 func _build_flora_details() -> void:
 	# Small shrubs and fern-like plants break up repeated silhouettes.
