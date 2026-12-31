@@ -444,7 +444,7 @@ func _process(delta: float) -> void:
 		var crouch := max(0.0, sin(phase * 1.35))
 		frog.position = home + Vector3(sin(phase * 0.28) * 0.20, crouch * 0.035, cos(phase * 0.24) * 0.16)
 		frog.rotation.y = float(frog.get_meta("heading")) + sin(phase * 0.28) * 0.18
-		var head := frog.get_node_or_null("Head")
+		var head: Node3D = frog.get_node_or_null("Head")
 		if head:
 			head.rotation.x = sin(phase * 1.7) * 0.08
 		for leg_index in range(4):
@@ -938,7 +938,7 @@ func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_c
 	nameplate.font_size = 30
 	nameplate.pixel_size = 0.006
 	nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	nameplate.modulate = trim
+	nameplate.modulate = trim.albedo_color
 	nameplate.outline_size = 5
 	nameplate.outline_modulate = Color(0.04, 0.07, 0.05, 0.95)
 	npc.add_child(nameplate)
@@ -1620,7 +1620,7 @@ func _add_tree(pos: Vector3, tree_scale: float) -> void:
 	tree.position = pos
 	tree.scale = Vector3.ONE * tree_scale
 	var species := randi() % 3
-	var trunk_height := [2.25, 2.75, 2.05][species]
+	var trunk_height: float = [2.25, 2.75, 2.05][species]
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
 	trunk_mesh.top_radius = 0.13 if species == 2 else 0.16
@@ -1641,11 +1641,11 @@ func _add_tree(pos: Vector3, tree_scale: float) -> void:
 		crown_mesh.rings = 5
 		crown.mesh = crown_mesh
 		var spread := 0.42 if species == 1 else 0.25
-		var crown_y := trunk_height * 0.78 + float(j) * (0.34 if species == 1 else 0.46)
+		var crown_y: float = trunk_height * 0.78 + float(j) * (0.34 if species == 1 else 0.46)
 		crown.position = Vector3(randf_range(-spread, spread), crown_y, randf_range(-spread, spread))
 		var leaf_mat := ShaderMaterial.new()
 		leaf_mat.shader = FOLIAGE_SHADER
-		var green := [Color(0.14, 0.34, 0.19), Color(0.20, 0.39, 0.21), Color(0.12, 0.29, 0.20)][species]
+		var green: Color = [Color(0.14, 0.34, 0.19), Color(0.20, 0.39, 0.21), Color(0.12, 0.29, 0.20)][species]
 		leaf_mat.set_shader_parameter("leaf_color", green.lightened(randf_range(0.0, 0.12)))
 		leaf_mat.set_shader_parameter("wind_strength", 0.055 + float(j) * 0.012)
 		crown.material_override = leaf_mat
