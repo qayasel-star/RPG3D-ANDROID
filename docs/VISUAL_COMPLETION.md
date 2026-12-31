@@ -46,11 +46,19 @@ La fase visual no se declara terminada únicamente por tener modelos y código g
 7. Que el rendimiento sea aceptable en un dispositivo Android de gama de entrada y que no se creen demasiados nodos o materiales innecesarios.
 8. Que se comprueben orientación, escala de interfaz, legibilidad y zonas seguras de pantalla en Android.
 
+## Primera interacción jugable incorporada
+
+- Botón contextual táctil y tecla E para interactuar.
+- Detección de proximidad con los ocho NPC y diálogos breves rotativos por personaje.
+- Recolección de ocho depósitos de recursos; cada depósito se recoge una vez por sesión y sus cantidades se mantienen en memoria durante esa ejecución.
+- La mochila visual todavía no refleja esas cantidades y no existe guardado persistente.
+- La validación de GitHub Actions para esta incorporación terminó correctamente.
+
 ## Estado de validación
 
 - Código y recursos: presentes en la rama principal según el estado actual del repositorio.
-- Ejecución en editor Godot: pendiente.
-- Prueba headless/parseo con Godot: pendiente.
+- Ejecución headless y smoke test de escena en GitHub Actions: superados para la última incorporación.
+- Ejecución interactiva en el editor Godot: pendiente de revisión manual.
 - Prueba en dispositivo Android: pendiente.
 - APK: no generado.
 - No se debe afirmar que el proyecto está probado hasta completar estas comprobaciones.
