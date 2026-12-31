@@ -74,3 +74,55 @@ Se incorpora una previsualización visual local para los cuatro espacios de habi
 ## Diario de aventuras — maqueta visual
 
 Se incorpora un panel de diario accesible desde el botón táctil «DIARIO» y con la tecla J en escritorio. Presenta ejemplos de misión principal, misión secundaria y encargo, además de una franja de recompensas previstas. El panel es exclusivamente de presentación: no existe todavía seguimiento persistente, aceptación, progreso, finalización ni concesión de recompensas. Los textos son muestras iniciales para la primera zona.
+## Inventario y equipo — diseño del sistema
+
+El inventario será una colección de datos independiente de la interfaz, con IDs estables y cantidades enteras. La mochila inicial tendrá 30 espacios de objeto, ampliables mediante hitos, mejoras o recompensas. Los objetos apilables comparten espacio hasta su límite; el equipo no apilable ocupa un espacio por unidad. Se prioriza capacidad por espacios y no peso, para evitar microgestión en móvil.
+
+### Categorías y equipamiento
+- **Equipo:** arma principal, mano secundaria/escudo, cabeza, pecho, manos, piernas, pies y accesorio. El Paladín podrá usar espada y escudo; el Mago, bastón y foco arcano. Las restricciones se definen por clase y tipo de objeto.
+- **Recursos:** madera, piedra, minerales, fibras, hierbas, flores, hongos, pieles, semillas, cristales y esencias.
+- **Consumibles:** pociones, comida, tónicos y objetos de utilidad.
+- **Materiales especiales y miscelánea:** llaves, reliquias, objetos de misión y componentes raros.
+- Cada definición de objeto incluye `item_id`, nombre, descripción, categoría, rareza, icono, valor, límite de pila y etiquetas. El estado de durabilidad se reserva para equipo que lo necesite.
+- Rarezas previstas: común, poco común, raro, épico y legendario. Color, marco y efectos deben comunicar rareza sin depender únicamente del color.
+- El inventario debe permitir filtrar, ordenar, inspeccionar, comparar equipo, equipar, usar, dividir pilas y descartar con confirmación. Los objetos de misión protegidos no se podrán descartar.
+
+## Recolección de recursos — diseño del sistema
+
+### Fuentes y herramientas
+- **Vegetación:** árboles (madera, ramas, resina), arbustos (fibras, bayas), flores y hierbas (ingredientes), hongos (alquimia), juncos (fibras).
+- **Geología:** vetas de piedra y minerales, cristales y depósitos especiales.
+- **Fauna:** recursos obtenidos de criaturas mediante reglas de botín; evitar convertir toda fauna ambiental en objetivos de caza.
+- **Hallazgos:** cofres, restos, ruinas, nodos ocultos y recompensas de exploración.
+- Hacha para madera, pico para piedra/mineral y herramienta de recolección para plantas. Los recursos básicos pueden recogerse sin herramienta; nodos avanzados exigen herramienta o nivel adecuado.
+
+### Flujo de recolección
+1. El jugador se acerca a un nodo y aparece una indicación contextual de nombre, recurso y herramienta requerida.
+2. Toca el botón de interacción; se reproduce una animación breve de herramienta o recogida, con sonido, partículas y barra de progreso.
+3. Se valida distancia, estado del nodo, herramienta, requisitos y espacio libre en inventario.
+4. Se añade la cantidad al inventario y se muestra una notificación breve; si no hay espacio, el nodo no se consume y se explica el motivo.
+5. El nodo entra en agotamiento y reaparece tras un tiempo configurable, o se repone al cambiar de ciclo/instancia cuando el diseño lo justifique.
+
+### Reglas y equilibrio
+- Cada nodo usa `node_id`, `resource_id`, cantidad mínima/máxima, herramienta, nivel/requisito, tiempo de interacción, tiempo de reaparición, estado y región.
+- Los nodos tienen estados disponible, en uso, agotado y reapareciendo. La recolección debe ser atómica para impedir duplicados cuando se añada multijugador.
+- La cantidad y calidad pueden variar por región, rareza del nodo, herramienta y habilidades de recolección; evitar azar extremo y mostrar expectativas comprensibles.
+- Evitar puntos de aparición explotables: distribuir nodos por bioma, mantener límites de densidad y aplicar tiempos de reaparición.
+- Los recursos regionales desbloquean recetas y fomentan explorar nuevos escenarios. Las expansiones añaden definiciones y tablas de aparición sin modificar el núcleo.
+- Los datos de objetos, recetas y nodos deben estar separados de la lógica y de la presentación, con IDs estables y migraciones de guardado.
+
+### Fabricación y progresión futura
+- Banco de trabajo para herramientas/equipo, fogón o cocina para alimentos, mesa de alquimia para pociones y estación arcana para componentes mágicos.
+- Recetas con ingredientes, cantidades, estación, requisitos, resultado y posibles variantes de calidad.
+- Recolección y fabricación pueden tener maestría propia, desbloqueando eficiencia o recetas, pero sin hacer obligatoria la repetición excesiva.
+- Los materiales de misión se distinguen y no se pierden al descartar objetos comunes.
+
+### Presentación visual y accesibilidad
+- Nodos reconocibles a distancia mediante silueta, color, brillo moderado y pequeños indicadores; no llenar el mundo de marcadores permanentes.
+- Animación específica por tipo: tala, minería, corte de hierbas y recogida. Efectos breves, sonido y texto de cantidad obtenida.
+- Interfaz táctil con botones grandes, información breve y panel de detalle; compatible con pantallas estrechas.
+- Presupuesto Android: reutilizar mallas/materiales, agrupar decoraciones estáticas, limitar partículas y luces, y activar efectos solo cerca del jugador.
+
+## Estado de implementación — inventario y recolección
+
+Se ha añadido una maqueta visual del inventario con botón «MOCHILA», tecla B, categorías, 12 espacios de ejemplo y contador ilustrativo de capacidad 08/30. Los objetos y cantidades son muestras estáticas. No existe todavía almacenamiento real, equipamiento, consumo, fabricación, nodos interactivos, recolección ni reaparición. La especificación anterior define el comportamiento que deberá implementarse y probarse posteriormente.

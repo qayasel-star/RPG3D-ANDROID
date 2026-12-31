@@ -20,6 +20,7 @@ var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 var journal_panel: Control
+var inventory_panel: Control
 
 func _ready() -> void:
 	randomize()
@@ -1204,6 +1205,7 @@ func _build_hud() -> void:
 	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", Color(0.87, 0.9, 0.78, 0.85))
 	layer.add_child(hint)
+	_build_inventory_preview(layer)
 
 
 	# Touch-friendly journal button and a visual-only adventure journal.
@@ -1300,8 +1302,123 @@ func _toggle_journal() -> void:
 		journal_panel.visible = not journal_panel.visible
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+	if event is InputEventKey and event.pressed and not event.echo and 	event.keycode == KEY_J:
 		_toggle_journal()
+
+
+func _build_inventory_preview(layer: CanvasLayer) -> void:
+	# Inventory presentation only; item counts are illustrative and not connected to gameplay.
+	var inventory_button := Button.new()
+	inventory_button.text = "▣  MOCHILA"
+	inventory_button.position = Vector2(22, 136)
+	inventory_button.custom_minimum_size = Vector2(104, 34)
+	inventory_button.add_theme_font_size_override("font_size", 11)
+	inventory_button.add_theme_color_override("font_color", Color(0.91, 0.87, 0.70))
+	inventory_button.add_theme_stylebox_override("normal", _class_button_style(Color(0.055, 0.12, 0.10)))
+	inventory_button.add_theme_stylebox_override("hover", _class_button_style(Color(0.10, 0.20, 0.16)))
+	inventory_button.pressed.connect(_toggle_inventory)
+	layer.add_child(inventory_button)
+
+	inventory_panel = PanelContainer.new()
+	inventory_panel.name = "InventoryPreview"
+	inventory_panel.anchor_left = 0.5
+	inventory_panel.anchor_top = 0.5
+	inventory_panel.anchor_right = 0.5
+	inventory_panel.anchor_bottom = 0.5
+	inventory_panel.offset_left = -170
+	inventory_panel.offset_top = -164
+	inventory_panel.offset_right = 170
+	inventory_panel.offset_bottom = 164
+	inventory_panel.visible = false
+	inventory_panel.z_index = 20
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.025, 0.055, 0.048, 0.97)
+	panel_style.border_color = Color(0.76, 0.68, 0.40, 0.90)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(12)
+	panel_style.content_margin_left = 13
+	panel_style.content_margin_right = 13
+	panel_style.content_margin_top = 12
+	panel_style.content_margin_bottom = 12
+	inventory_panel.add_theme_stylebox_override("panel", panel_style)
+	layer.add_child(inventory_panel)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 7)
+	inventory_panel.add_child(stack)
+	var heading := Label.new()
+	heading.text = "INVENTARIO"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 18)
+	heading.add_theme_color_override("font_color", Color(0.96, 0.86, 0.59))
+	stack.add_child(heading)
+	var capacity := Label.new()
+	capacity.text = "MOCHILA  •  08 / 30 ESPACIOS OCUPADOS"
+	capacity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	capacity.add_theme_font_size_override("font_size", 8)
+	capacity.add_theme_color_override("font_color", Color(0.62, 0.75, 0.65))
+	stack.add_child(capacity)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 10)
+	stack.add_child(tabs)
+	for tab_name in ["TODO", "EQUIPO", "RECURSOS", "CONSUMIBLES"]:
+		var tab := Label.new()
+		tab.text = tab_name
+		tab.add_theme_font_size_override("font_size", 8)
+		tab.add_theme_color_override("font_color", Color(0.91, 0.78, 0.48) if tab_name == "TODO" else Color(0.62, 0.72, 0.65))
+		tabs.add_child(tab)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	stack.add_child(grid)
+	var item_icons := ["✦", "◈", "❀", "⬟", "♧", "◆", "✧", "●", "⌁", "❖", "♢", "✿"]
+	var item_names := ["Cristal", "Mineral", "Flor", "Madera", "Hierba", "Piedra", "Esencia", "Poción", "Hongo", "Ámbar", "Cuero", "Semilla"]
+	var item_counts := ["×3", "×5", "×4", "×8", "×6", "×9", "×2", "×1", "×3", "×2", "×4", "×5"]
+	var item_colors := [Color(0.50, 0.82, 0.98), Color(0.72, 0.70, 0.64), Color(0.91, 0.62, 0.72), Color(0.72, 0.49, 0.29), Color(0.55, 0.79, 0.48), Color(0.65, 0.68, 0.68), Color(0.70, 0.58, 0.98), Color(0.48, 0.85, 0.62), Color(0.78, 0.62, 0.47), Color(0.94, 0.68, 0.32), Color(0.68, 0.51, 0.38), Color(0.72, 0.84, 0.42)]
+	for i in range(item_names.size()):
+		var slot := PanelContainer.new()
+		slot.custom_minimum_size = Vector2(68, 55)
+		var slot_style := StyleBoxFlat.new()
+		slot_style.bg_color = Color(0.075, 0.12, 0.10, 0.98)
+		slot_style.border_color = Color(0.35, 0.43, 0.34, 0.75)
+		slot_style.set_border_width_all(1)
+		slot_style.set_corner_radius_all(6)
+		slot.add_theme_stylebox_override("panel", slot_style)
+		var item_stack := VBoxContainer.new()
+		item_stack.add_theme_constant_override("separation", 0)
+		slot.add_child(item_stack)
+		var icon_label := Label.new()
+		icon_label.text = item_icons[i]
+		icon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon_label.add_theme_font_size_override("font_size", 17)
+		icon_label.add_theme_color_override("font_color", item_colors[i])
+		item_stack.add_child(icon_label)
+		var name_label := Label.new()
+		name_label.text = item_names[i] + " " + item_counts[i]
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.add_theme_font_size_override("font_size", 8)
+		name_label.add_theme_color_override("font_color", Color(0.85, 0.88, 0.79))
+		item_stack.add_child(name_label)
+		grid.add_child(slot)
+	var footer := Label.new()
+	footer.text = "OBJETOS DE EJEMPLO  •  DATOS AÚN NO RECOLECTABLES"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 8)
+	footer.add_theme_color_override("font_color", Color(0.77, 0.69, 0.48))
+	stack.add_child(footer)
+	var close_button := Button.new()
+	close_button.text = "CERRAR"
+	close_button.custom_minimum_size = Vector2(0, 28)
+	close_button.add_theme_font_size_override("font_size", 9)
+	close_button.add_theme_stylebox_override("normal", _class_button_style(Color(0.12, 0.18, 0.14)))
+	close_button.pressed.connect(_toggle_inventory)
+	stack.add_child(close_button)
+
+func _toggle_inventory() -> void:
+	if is_instance_valid(inventory_panel):
+		inventory_panel.visible = not inventory_panel.visible
 
 func _make_status_bar(caption: String, amount: float, tint: Color) -> Control:
 	var group := VBoxContainer.new()
