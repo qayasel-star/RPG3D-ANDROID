@@ -84,6 +84,83 @@ func _process(delta: float) -> void:
 		weapon.rotation.x = sin(gait_phase) * 0.10 * speed_ratio + sin(animation_clock * 1.4) * 0.025
 		weapon.rotation.z = sin(gait_phase * 0.5) * 0.035 * speed_ratio
 
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	match event.keycode:
+		KEY_I:
+			play_visual_skill(0)
+		KEY_O:
+			play_visual_skill(1)
+		KEY_P:
+			play_visual_skill(2)
+		KEY_K:
+			play_visual_skill(3)
+
+
+func play_visual_skill(slot: int) -> void:
+	if selected_class.is_empty():
+		return
+	var palette: Array[Color]
+	if selected_class == "paladin":
+		palette = [Color(1.0, 0.78, 0.28), Color(1.0, 0.91, 0.62), Color(0.48, 0.78, 1.0), Color(0.42, 1.0, 0.65)]
+	else:
+		palette = [Color(0.38, 0.78, 1.0), Color(1.0, 0.38, 0.18), Color(0.48, 0.62, 1.0), Color(0.72, 0.48, 1.0)]
+	var tint: Color = palette[clampi(slot, 0, 3)]
+	var effect := Node3D.new()
+	effect.name = "SkillVisualPreview"
+	get_tree().current_scene.add_child(effect)
+	effect.global_position = global_position + Vector3.UP * 0.12
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.55
+	ring_mesh.outer_radius = 0.64
+	ring.mesh = ring_mesh
+	ring.rotation.x = PI * 0.5
+	var ring_material := StandardMaterial3D.new()
+	ring_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_material.albedo_color = tint
+	ring_material.emission_enabled = true
+	ring_material.emission = tint
+	ring_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_material.albedo_color.a = 0.9
+	ring.material_override = ring_material
+	effect.add_child(ring)
+	var core := MeshInstance3D.new()
+	var core_mesh := SphereMesh.new()
+	core_mesh.radius = 0.20 if selected_class == "paladin" else 0.16
+	core_mesh.height = 0.40 if selected_class == "paladin" else 0.32
+	core.mesh = core_mesh
+	core.position = Vector3(0, 1.15, -0.55)
+	var core_material := StandardMaterial3D.new()
+	core_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	core_material.albedo_color = tint
+	core_material.emission_enabled = true
+	core_material.emission = tint
+	core_material.emission_energy_multiplier = 2.0
+	core.material_override = core_material
+	effect.add_child(core)
+	if selected_class == "mage":
+		for index in range(3):
+			var mote := MeshInstance3D.new()
+			var mote_mesh := SphereMesh.new()
+			mote_mesh.radius = 0.055
+			mote_mesh.height = 0.11
+			mote.mesh = mote_mesh
+			mote.position = Vector3(cos(index * TAU / 3.0) * 0.48, 0.9 + sin(index * TAU / 3.0) * 0.28, -0.45)
+			mote.material_override = core_material
+			effect.add_child(mote)
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector3.ONE * (1.7 + slot * 0.12), 0.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(ring_material, "albedo_color:a", 0.0, 0.62)
+	tween.tween_property(core, "position:y", 2.05 + slot * 0.08, 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(core, "scale", Vector3.ONE * 0.18, 0.72)
+	tween.chain().tween_callback(effect.queue_free)
+
+
+
 func set_move_input(value: Vector2) -> void:
 	move_input = value
 

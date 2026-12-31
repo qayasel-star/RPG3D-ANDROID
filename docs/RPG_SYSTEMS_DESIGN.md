@@ -60,3 +60,13 @@ Cada clase tendrá identidad visual propia: silueta, equipo, paleta, postura, an
 
 ## Estado de esta entrega
 Se añade al HUD una placa visual de nivel/experiencia y cuatro espacios reservados para habilidades. Son elementos de presentación con valores ilustrativos; todavía no conceden experiencia, suben niveles ni activan habilidades.
+
+
+## Primera capa de efectos visuales de habilidades
+
+Se incorpora una previsualización visual local para los cuatro espacios de habilidad, sin daño, objetivos, coste de energía ni enfriamientos:
+- Paladín: destellos de luz dorada, pulso circular y núcleo luminoso; las cuatro ranuras usan variaciones cromáticas para golpe, llama sagrada, escudo y curación.
+- Mago: núcleo arcano luminoso y tres motas orbitantes; las ranuras diferencian energía, fuego, protección y magia de apoyo.
+- Los efectos usan mallas simples y materiales emisivos, se expanden y desaparecen automáticamente para mantener un coste moderado.
+- En escritorio, I, O, P y K muestran la previsualización de las ranuras 1–4 después de elegir clase.
+- Esta es una demostración visual; las habilidades de combate reales y sus controles táctiles quedan pendientes.
