@@ -77,5 +77,9 @@ Los seis prototipos tienen movimiento ambiental ligero y posiciones de referenci
 ### Nuevas criaturas visuales del Valle Esmeralda
 Se añadieron cuatro prototipos ambientales distintos: Saltahoja (pequeña criatura saltadora), Cortezudo (ser de corteza), Polilla de Rocío (insecto de alas anchas) y Cangrejo de Guijarros (habitante de ribera con pinzas asimétricas). Sus IDs están definidos en la escena y sus movimientos son ambientales. No se consideran enemigos funcionales ni disponen todavía de IA, combate, interacción o recompensas.
 
+
+### Fauna mediana incorporada
+El Valle Esmeralda incluye ahora tres prototipos ambientales adicionales: Jabalí Zarzal (colmillos y cresta dorsal), Ciervo Lunaclara (cornamenta ramificada) y Zancudo de la Laguna (cuello y patas largos). Sus modelos y balanceo de patas están en la escena, pero todavía no tienen IA, combate ni interacción.
+
 ## Bestiario ampliado
 La guía `docs/CREATURE_BESTIARY.md` reúne familias adicionales de criaturas, siluetas, hábitats, animaciones distintivas, efectos y un plan de producción. Sus 18 conceptos nuevos son diseño pendiente; no deben contabilizarse como modelos implementados. El documento identifica por separado los seis prototipos visuales que sí están presentes en la escena.
