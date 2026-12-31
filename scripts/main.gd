@@ -22,6 +22,8 @@ var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
 var fish_nodes: Array[Node3D] = []
 var turtle_nodes: Array[Node3D] = []
+var dragonfly_nodes: Array[Node3D] = []
+var water_skater_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
 var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
@@ -402,6 +404,35 @@ func _process(delta: float) -> void:
 			var flipper := turtle.get_node_or_null("Flipper%d" % leg_index)
 			if flipper:
 				flipper.rotation.z = sin(phase * 2.1 + float(leg_index) * PI * 0.5) * 0.16
+
+	for i in range(dragonfly_nodes.size()):
+		var insect := dragonfly_nodes[i]
+		var phase := ambient_clock * float(insect.get_meta("motion_rate")) + float(i) * 2.1
+		var home: Vector3 = insect.get_meta("home_position")
+		insect.position = home + Vector3(sin(phase * 0.72) * 0.72, sin(phase * 1.8) * 0.16, cos(phase * 0.58) * 0.48)
+		insect.rotation.y = atan2(cos(phase * 0.58), sin(phase * 0.72))
+		var flap := sin(ambient_clock * 23.0 + float(i) * 1.4) * 0.78
+		var left_wing := insect.get_node_or_null("WingLeft")
+		var right_wing := insect.get_node_or_null("WingRight")
+		if left_wing and right_wing:
+			left_wing.rotation.z = flap
+			right_wing.rotation.z = -flap
+		var abdomen := insect.get_node_or_null("Abdomen")
+		if abdomen:
+			abdomen.rotation.x = sin(phase * 1.7) * 0.08
+
+	for i in range(water_skater_nodes.size()):
+		var skater := water_skater_nodes[i]
+		var phase := ambient_clock * float(skater.get_meta("motion_rate")) + float(i) * 1.8
+		var home: Vector3 = skater.get_meta("home_position")
+		skater.position.x = home.x + sin(phase) * 0.34
+		skater.position.z = home.z + cos(phase * 0.83) * 0.28
+		skater.position.y = float(skater.get_meta("water_y")) + 0.025 + sin(phase * 2.0) * 0.012
+		skater.rotation.y = atan2(sin(phase), cos(phase * 0.83))
+		for leg_index in range(6):
+			var leg := skater.get_node_or_null("Leg%d" % leg_index)
+			if leg:
+				leg.rotation.z = sin(phase * 3.2 + float(leg_index) * 1.05) * 0.13
 
 	for i in range(ambient_motes.size()):
 		var mote := ambient_motes[i]
@@ -2817,3 +2848,110 @@ func _build_pond_life() -> void:
 		turtle.set_meta("motion_rate", 0.48 + float(i) * 0.08)
 		world_root.add_child(turtle)
 		turtle_nodes.append(turtle)
+
+	# Dragonflies patrol the pond edge at different heights and speeds.
+	var dragonfly_data := [
+		{"x": 6.7, "z": 3.2, "y": 1.18, "color": Color(0.28, 0.72, 0.78)},
+		{"x": 12.8, "z": 6.6, "y": 1.42, "color": Color(0.72, 0.55, 0.28)},
+		{"x": 8.0, "z": 7.4, "y": 1.05, "color": Color(0.48, 0.68, 0.48)}
+	]
+	for i in range(dragonfly_data.size()):
+		var data: Dictionary = dragonfly_data[i]
+		var insect := Node3D.new()
+		insect.name = "PondDragonfly_%02d" % i
+		var body_mat := _material(data["color"])
+		var dark_mat := _material(data["color"].darkened(0.38))
+		var body := MeshInstance3D.new()
+		var body_mesh := CapsuleMesh.new()
+		body_mesh.radius = 0.045
+		body_mesh.height = 0.48
+		body.mesh = body_mesh
+		body.rotation.x = PI * 0.5
+		body.material_override = body_mat
+		insect.add_child(body)
+		var abdomen := MeshInstance3D.new()
+		var abdomen_mesh := CapsuleMesh.new()
+		abdomen_mesh.radius = 0.035
+		abdomen_mesh.height = 0.34
+		abdomen.mesh = abdomen_mesh
+		abdomen.name = "Abdomen"
+		abdomen.position.z = -0.32
+		abdomen.rotation.x = PI * 0.5
+		abdomen.material_override = dark_mat
+		insect.add_child(abdomen)
+		for side in [-1.0, 1.0]:
+			var eye := MeshInstance3D.new()
+			var eye_mesh := SphereMesh.new()
+			eye_mesh.radius = 0.065
+			eye_mesh.height = 0.10
+			eye.mesh = eye_mesh
+			eye.position = Vector3(side * 0.065, 0.025, 0.18)
+			eye.material_override = dark_mat
+			insect.add_child(eye)
+		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			var wing_mesh := BoxMesh.new()
+			wing_mesh.size = Vector3(0.38, 0.018, 0.12)
+			wing.mesh = wing_mesh
+			wing.name = "WingLeft" if side < 0.0 else "WingRight"
+			wing.position = Vector3(side * 0.20, 0.035, 0.015)
+			wing.rotation.y = side * 0.12
+			var wing_mat := StandardMaterial3D.new()
+			wing_mat.albedo_color = Color(0.66, 0.83, 0.84, 0.68)
+			wing_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			wing_mat.roughness = 0.28
+			wing.material_override = wing_mat
+			insect.add_child(wing)
+		var home := Vector3(float(data["x"]), _terrain_height(float(data["x"]), float(data["z"])) + float(data["y"]), float(data["z"]))
+		insect.position = home
+		insect.set_meta("home_position", home)
+		insect.set_meta("motion_rate", 0.72 + float(i) * 0.13)
+		insect.set_meta("creature_id", "pond_dragonfly_%02d" % i)
+		insect.set_meta("display_name", "Libélula de Cristal" if i == 0 else "Libélula de Laguna")
+		world_root.add_child(insect)
+		dragonfly_nodes.append(insect)
+
+	# Water striders skim the surface on six fine, animated legs.
+	for i in range(3):
+		var skater := Node3D.new()
+		skater.name = "PondWaterSkater_%02d" % i
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.085
+		body_mesh.height = 0.10
+		body.mesh = body_mesh
+		body.scale = Vector3(1.55, 0.52, 0.72)
+		body.material_override = _material(Color(0.20, 0.29, 0.25))
+		skater.add_child(body)
+		var highlight := MeshInstance3D.new()
+		var highlight_mesh := SphereMesh.new()
+		highlight_mesh.radius = 0.035
+		highlight.mesh = highlight_mesh
+		highlight.position = Vector3(0.055, 0.045, 0.0)
+		highlight.material_override = _material(Color(0.65, 0.75, 0.57))
+		skater.add_child(highlight)
+		for leg_index in range(6):
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CylinderMesh.new()
+			leg_mesh.top_radius = 0.009
+			leg_mesh.bottom_radius = 0.014
+			leg_mesh.height = 0.42 if leg_index < 4 else 0.30
+			leg.mesh = leg_mesh
+			leg.name = "Leg%d" % leg_index
+			var side := -1.0 if leg_index % 2 == 0 else 1.0
+			var row := float(leg_index / 2) - 1.0
+			leg.position = Vector3(side * 0.19, -0.015, row * 0.13)
+			leg.rotation.z = side * 0.95
+			leg.material_override = _material(Color(0.16, 0.22, 0.20))
+			skater.add_child(leg)
+		var sx := 8.2 + float(i) * 1.25
+		var sz := 4.5 + float(i % 2) * 0.8
+		var water_y := _terrain_height(sx, sz) + 0.29
+		skater.position = Vector3(sx, water_y, sz)
+		skater.set_meta("home_position", Vector3(sx, water_y, sz))
+		skater.set_meta("water_y", water_y)
+		skater.set_meta("motion_rate", 0.52 + float(i) * 0.09)
+		skater.set_meta("creature_id", "water_skater_%02d" % i)
+		skater.set_meta("display_name", "Patinador de Agua")
+		world_root.add_child(skater)
+		water_skater_nodes.append(skater)
