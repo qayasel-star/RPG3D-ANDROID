@@ -449,6 +449,11 @@ func _build_greenhollow_hamlet() -> void:
 	_add_hamlet_npc("Iria", "Aprendiz de herborista", Vector3(-15.7, 0.0, 1.7), Color(0.31, 0.48, 0.30), Color(0.84, 0.69, 0.48))
 	_add_hamlet_npc("Eldo", "Artesano", Vector3(-10.2, 0.0, 1.4), Color(0.47, 0.30, 0.23), Color(0.65, 0.66, 0.58))
 	_add_hamlet_npc("Nima", "Vecina", Vector3(-17.0, 0.0, -3.1), Color(0.48, 0.29, 0.40), Color(0.83, 0.70, 0.53))
+	_add_hamlet_npc("Borin", "Granjero", Vector3(-18.0, 0.0, 0.0), Color(0.40, 0.34, 0.24), Color(0.75, 0.62, 0.39))
+	_add_hamlet_npc("Sella", "Comerciante ambulante", Vector3(-9.0, 0.0, -3.0), Color(0.38, 0.31, 0.52), Color(0.84, 0.70, 0.42))
+	_add_hamlet_npc("Oren", "Aprendiz de guardia", Vector3(-12.2, 0.0, 2.8), Color(0.30, 0.39, 0.42), Color(0.72, 0.75, 0.66))
+	_build_hamlet_market_stall()
+	_build_hamlet_garden()
 
 func _make_hamlet_house(spot: Vector2, variant: int) -> void:
 	var house := Node3D.new()
@@ -531,6 +536,49 @@ func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_c
 		arm.rotation.z = side * -0.16
 		arm.material_override = coat
 		npc.add_child(arm)
+	# Small role-specific props make the villagers easier to distinguish at a glance.
+	if npc_name == "Maela" or npc_name == "Oren":
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := BoxMesh.new()
+		shoulder_mesh.size = Vector3(0.72, 0.18, 0.38)
+		shoulder.mesh = shoulder_mesh
+		shoulder.position.y = 1.22
+		shoulder.material_override = trim
+		npc.add_child(shoulder)
+	elif npc_name == "Taren":
+		var pack := MeshInstance3D.new()
+		var pack_mesh := BoxMesh.new()
+		pack_mesh.size = Vector3(0.42, 0.52, 0.22)
+		pack.mesh = pack_mesh
+		pack.position = Vector3(0, 0.96, 0.27)
+		pack.material_override = trim
+		npc.add_child(pack)
+	elif npc_name == "Iria":
+		var satchel := MeshInstance3D.new()
+		var satchel_mesh := SphereMesh.new()
+		satchel_mesh.radius = 0.20
+		satchel_mesh.height = 0.30
+		satchel.mesh = satchel_mesh
+		satchel.position = Vector3(0.30, 0.75, 0.12)
+		satchel.material_override = trim
+		npc.add_child(satchel)
+	elif npc_name == "Eldo" or npc_name == "Borin":
+		var apron := MeshInstance3D.new()
+		var apron_mesh := BoxMesh.new()
+		apron_mesh.size = Vector3(0.42, 0.52, 0.07)
+		apron.mesh = apron_mesh
+		apron.position = Vector3(0, 0.78, -0.25)
+		apron.material_override = trim
+		npc.add_child(apron)
+	elif npc_name == "Sella":
+		var hood := MeshInstance3D.new()
+		var hood_mesh := SphereMesh.new()
+		hood_mesh.radius = 0.29
+		hood_mesh.height = 0.34
+		hood.mesh = hood_mesh
+		hood.position.y = 1.66
+		hood.material_override = trim
+		npc.add_child(hood)
 	var nameplate := Label3D.new()
 	nameplate.text = npc_name
 	nameplate.position.y = 2.05
@@ -546,6 +594,59 @@ func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_c
 	npc.set_meta("interaction_ready", false)
 	world_root.add_child(npc)
 	village_npcs.append(npc)
+
+
+func _build_hamlet_market_stall() -> void:
+	var stall := Node3D.new()
+	stall.name = "GreenhollowMarketStall"
+	stall.position = Vector3(-9.0, _terrain_height(-9.0, -5.0), -5.0)
+	var wood := _material(Color(0.34, 0.22, 0.13))
+	var canopy := _material(Color(0.67, 0.43, 0.25))
+	for x in [-0.85, 0.85]:
+		for z in [-0.45, 0.45]:
+			var post := MeshInstance3D.new()
+			var mesh := CylinderMesh.new()
+			mesh.top_radius = 0.045
+			mesh.bottom_radius = 0.055
+			mesh.height = 1.85
+			post.mesh = mesh
+			post.position = Vector3(x, 0.92, z)
+			post.material_override = wood
+			stall.add_child(post)
+	var counter := MeshInstance3D.new()
+	var counter_mesh := BoxMesh.new()
+	counter_mesh.size = Vector3(1.9, 0.72, 0.72)
+	counter.mesh = counter_mesh
+	counter.position.y = 0.55
+	counter.material_override = wood
+	stall.add_child(counter)
+	var awning := MeshInstance3D.new()
+	var awning_mesh := BoxMesh.new()
+	awning_mesh.size = Vector3(2.05, 0.12, 1.25)
+	awning.mesh = awning_mesh
+	awning.position.y = 1.88
+	awning.material_override = canopy
+	stall.add_child(awning)
+	world_root.add_child(stall)
+
+func _build_hamlet_garden() -> void:
+	var garden := Node3D.new()
+	garden.name = "GreenhollowHerbGarden"
+	garden.position = Vector3(-18.0, _terrain_height(-18.0, 3.5), 3.5)
+	for row in range(3):
+		for col in range(4):
+			var plant := _make_fern() if (row + col) % 3 == 0 else _make_shrub()
+			plant.scale = Vector3.ONE * 0.42
+			plant.position = Vector3(float(col) * 0.48 - 0.72, 0.0, float(row) * 0.55 - 0.55)
+			garden.add_child(plant)
+	var border := MeshInstance3D.new()
+	var border_mesh := BoxMesh.new()
+	border_mesh.size = Vector3(2.4, 0.12, 1.9)
+	border.mesh = border_mesh
+	border.position.y = 0.06
+	border.material_override = _material(Color(0.30, 0.21, 0.13))
+	garden.add_child(border)
+	world_root.add_child(garden)
 
 func _build_wildlife() -> void:
 	# Small stylized deer make the clearing feel inhabited; movement is ambient only.
