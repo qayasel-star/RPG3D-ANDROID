@@ -7,6 +7,7 @@ extends CharacterBody3D
 
 var move_input := Vector2.ZERO
 var animation_clock := 0.0
+var gait_phase := 0.0
 
 func _physics_process(delta: float) -> void:
 	var input_dir := move_input
@@ -45,15 +46,25 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	animation_clock += delta
-	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
-	var swing := sin(animation_clock * (9.0 if moving else 2.0))
-	var amount := 0.48 if moving else 0.045
-	$Visual/LeftLeg.rotation.x = swing * amount
-	$Visual/RightLeg.rotation.x = -swing * amount
-	$Visual/LeftArm.rotation.x = -swing * amount * 0.8
-	$Visual/RightArm.rotation.x = swing * amount * 0.8
-	$Visual/Body.position.y = 0.93 + (abs(swing) * 0.035 if moving else sin(animation_clock * 2.0) * 0.018)
-	$Visual/Head.position.y = 1.75 + (abs(swing) * 0.025 if moving else 0.0)
+	var planar_speed := Vector2(velocity.x, velocity.z).length()
+	var moving := planar_speed > 0.35
+	var speed_ratio := clamp(planar_speed / move_speed, 0.0, 1.25)
+	if moving:
+		gait_phase += delta * lerp(7.0, 12.5, speed_ratio)
+	var swing := sin(gait_phase)
+	var stride := 0.52 * speed_ratio
+	var idle_breath := sin(animation_clock * 2.1)
+	$Visual/LeftLeg.rotation.x = swing * stride
+	$Visual/RightLeg.rotation.x = -swing * stride
+	$Visual/LeftArm.rotation.x = -swing * stride * 0.78 - 0.06
+	$Visual/RightArm.rotation.x = swing * stride * 0.78 - 0.06
+	$Visual/LeftArm.rotation.z = lerp(-0.22, -0.12, speed_ratio)
+	$Visual/RightArm.rotation.z = lerp(0.22, 0.12, speed_ratio)
+	$Visual/Body.position.y = 0.93 + (abs(swing) * 0.045 * speed_ratio) + idle_breath * 0.012
+	$Visual/Head.position.y = 1.75 + (abs(swing) * 0.025 * speed_ratio) + idle_breath * 0.008
+	$Visual/Backpack.rotation.x = sin(gait_phase - 0.35) * 0.055 * speed_ratio
+	$Visual/Cape.rotation.x = 0.10 + sin(animation_clock * 3.2 + gait_phase) * (0.07 + speed_ratio * 0.11)
+	$Visual/Cape.rotation.z = sin(animation_clock * 2.0) * 0.035
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value

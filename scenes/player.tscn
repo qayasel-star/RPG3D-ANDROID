@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1"]
 
@@ -39,6 +39,21 @@ size = Vector3(0.74, 0.13, 0.43)
 [sub_resource type="BoxMesh" id="BoxMesh_pack"]
 size = Vector3(0.48, 0.58, 0.25)
 
+[sub_resource type="BoxMesh" id="BoxMesh_cape"]
+size = Vector3(0.72, 0.88, 0.10)
+
+[sub_resource type="SphereMesh" id="SphereMesh_shoulder"]
+radius = 0.20
+height = 0.30
+radial_segments = 10
+rings = 5
+
+[sub_resource type="SphereMesh" id="SphereMesh_glove"]
+radius = 0.13
+height = 0.20
+radial_segments = 9
+rings = 4
+
 [sub_resource type="SphereMesh" id="SphereMesh_eye"]
 radius = 0.035
 height = 0.07
@@ -60,6 +75,15 @@ roughness = 1.0
 [sub_resource type="StandardMaterial3D" id="Material_cloth"]
 albedo_color = Color(0.72, 0.48, 0.22, 1)
 roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Material_cape"]
+albedo_color = Color(0.12, 0.24, 0.22, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Material_metal"]
+albedo_color = Color(0.48, 0.42, 0.27, 1)
+metallic = 0.48
+roughness = 0.58
 
 [sub_resource type="StandardMaterial3D" id="Material_eye"]
 albedo_color = Color(0.055, 0.045, 0.035, 1)
@@ -91,6 +115,34 @@ surface_material_override/0 = SubResource("Material_skin")
 position = Vector3(0, 1.96, -0.035)
 scale = Vector3(1.04, 0.56, 1.04)
 mesh = SubResource("SphereMesh_head")
+surface_material_override/0 = SubResource("Material_leather")
+
+[node name="Cape" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0, 1.02, 0.28)
+rotation = Vector3(0.10, 0, 0)
+mesh = SubResource("BoxMesh_cape")
+surface_material_override/0 = SubResource("Material_cape")
+
+[node name="LeftShoulder" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.40, 1.40, 0)
+scale = Vector3(1.0, 0.72, 1.0)
+mesh = SubResource("SphereMesh_shoulder")
+surface_material_override/0 = SubResource("Material_metal")
+
+[node name="RightShoulder" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.40, 1.40, 0)
+scale = Vector3(1.0, 0.72, 1.0)
+mesh = SubResource("SphereMesh_shoulder")
+surface_material_override/0 = SubResource("Material_metal")
+
+[node name="LeftGlove" type="MeshInstance3D" parent="Visual"]
+position = Vector3(-0.44, 0.76, -0.015)
+mesh = SubResource("SphereMesh_glove")
+surface_material_override/0 = SubResource("Material_leather")
+
+[node name="RightGlove" type="MeshInstance3D" parent="Visual"]
+position = Vector3(0.44, 0.76, -0.015)
+mesh = SubResource("SphereMesh_glove")
 surface_material_override/0 = SubResource("Material_leather")
 
 [node name="LeftEye" type="MeshInstance3D" parent="Visual"]

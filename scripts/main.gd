@@ -8,6 +8,9 @@ const FOLIAGE_SHADER := preload("res://shaders/foliage.gdshader")
 
 var player: CharacterBody3D
 var world_root: Node3D
+var cloud_nodes: Array[Node3D] = []
+var firefly_nodes: Array[Node3D] = []
+var ambient_clock := 0.0
 
 func _ready() -> void:
 	randomize()
@@ -19,6 +22,8 @@ func _ready() -> void:
 	_build_path()
 	_build_pond()
 	_build_forest()
+	_build_flora_details()
+	_build_sky_details()
 	_build_landmarks()
 	_spawn_player()
 	_build_hud()
@@ -189,6 +194,159 @@ func _build_forest() -> void:
 			var rock := _make_rock(randf_range(0.45, 0.9))
 			rock.position = Vector3(x, _terrain_height(x, z), z)
 			world_root.add_child(rock)
+
+func _process(delta: float) -> void:
+	ambient_clock += delta
+	for i in range(cloud_nodes.size()):
+		var cloud := cloud_nodes[i]
+		cloud.position.x += delta * (0.16 + float(i % 3) * 0.045)
+		if cloud.position.x > 34.0:
+			cloud.position.x = -34.0
+	for i in range(firefly_nodes.size()):
+		var glow := firefly_nodes[i]
+		var phase := ambient_clock * 1.7 + float(i) * 1.91
+		glow.position.y = 0.65 + sin(phase) * 0.28
+		glow.position.x += sin(phase * 0.43) * delta * 0.12
+		glow.position.z += cos(phase * 0.37) * delta * 0.10
+
+func _build_flora_details() -> void:
+	# Small shrubs and fern-like plants break up repeated silhouettes.
+	for i in range(30):
+		var x := randf_range(-21.0, 21.0)
+		var z := randf_range(-21.0, 21.0)
+		if Vector2(x, z).length() < 6.8 or Vector2(x - 10.0, z - 5.0).length() < 5.5:
+			continue
+		var plant := _make_shrub() if i % 3 != 0 else _make_fern()
+		plant.position = Vector3(x, _terrain_height(x, z), z)
+		plant.rotation.y = randf_range(0.0, TAU)
+		plant.scale = Vector3.ONE * randf_range(0.78, 1.22)
+		world_root.add_child(plant)
+
+	# Clusters of tiny mushrooms and fallen timber add scale to the forest floor.
+	for i in range(12):
+		var x := randf_range(-19.0, 19.0)
+		var z := randf_range(-19.0, 19.0)
+		if Vector2(x, z).length() < 7.0:
+			continue
+		var cluster := Node3D.new()
+		cluster.position = Vector3(x, _terrain_height(x, z), z)
+		for j in range(3):
+			var mushroom := _make_mushroom(0.65 + randf_range(0.0, 0.5))
+			mushroom.position = Vector3(randf_range(-0.35, 0.35), 0.0, randf_range(-0.3, 0.3))
+			cluster.add_child(mushroom)
+		world_root.add_child(cluster)
+	for i in range(5):
+		var x := randf_range(-18.0, 18.0)
+		var z := randf_range(-18.0, 18.0)
+		if Vector2(x, z).length() < 8.0:
+			continue
+		var log := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.22
+		mesh.bottom_radius = 0.25
+		mesh.height = randf_range(1.8, 2.8)
+		mesh.radial_segments = 7
+		log.mesh = mesh
+		log.rotation.z = PI * 0.5 + randf_range(-0.12, 0.12)
+		log.rotation.y = randf_range(0.0, TAU)
+		log.position = Vector3(x, _terrain_height(x, z) + 0.23, z)
+		log.material_override = _material(Color(0.27, 0.18, 0.11))
+		world_root.add_child(log)
+
+func _make_shrub() -> Node3D:
+	var shrub := Node3D.new()
+	for i in range(4):
+		var leaf := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = randf_range(0.35, 0.55)
+		mesh.height = mesh.radius * 1.45
+		mesh.radial_segments = 7
+		mesh.rings = 4
+		leaf.mesh = mesh
+		leaf.position = Vector3(randf_range(-0.35, 0.35), randf_range(0.25, 0.55), randf_range(-0.3, 0.3))
+		leaf.material_override = _material([Color(0.18, 0.35, 0.19), Color(0.23, 0.42, 0.22), Color(0.29, 0.43, 0.22)][i % 3])
+		shrub.add_child(leaf)
+	return shrub
+
+func _make_fern() -> Node3D:
+	var fern := Node3D.new()
+	var stem_mat := _material(Color(0.20, 0.37, 0.18))
+	for i in range(7):
+		var frond := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.10, 0.62 + randf() * 0.32, 0.055)
+		frond.mesh = mesh
+		var angle := TAU * float(i) / 7.0
+		frond.position = Vector3(cos(angle) * 0.22, mesh.size.y * 0.34, sin(angle) * 0.22)
+		frond.rotation = Vector3(cos(angle) * -0.62, -angle, sin(angle) * 0.62)
+		frond.material_override = stem_mat
+		fern.add_child(frond)
+	return fern
+
+func _make_mushroom(size_factor: float) -> Node3D:
+	var mushroom := Node3D.new()
+	var stem := MeshInstance3D.new()
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.055 * size_factor
+	stem_mesh.bottom_radius = 0.075 * size_factor
+	stem_mesh.height = 0.28 * size_factor
+	stem.mesh = stem_mesh
+	stem.position.y = 0.14 * size_factor
+	stem.material_override = _material(Color(0.78, 0.70, 0.53))
+	mushroom.add_child(stem)
+	var cap := MeshInstance3D.new()
+	var cap_mesh := SphereMesh.new()
+	cap_mesh.radius = 0.19 * size_factor
+	cap_mesh.height = 0.15 * size_factor
+	cap_mesh.radial_segments = 9
+	cap_mesh.rings = 4
+	cap.mesh = cap_mesh
+	cap.position.y = 0.29 * size_factor
+	cap.material_override = _material([Color(0.68, 0.28, 0.19), Color(0.78, 0.58, 0.30), Color(0.55, 0.48, 0.67)][randi() % 3])
+	mushroom.add_child(cap)
+	return mushroom
+
+func _build_sky_details() -> void:
+	# Soft, low-poly cloud clusters drift slowly across the sky.
+	for i in range(7):
+		var cloud := Node3D.new()
+		cloud.position = Vector3(randf_range(-28.0, 28.0), randf_range(11.0, 16.0), randf_range(-24.0, 24.0))
+		for j in range(4):
+			var puff := MeshInstance3D.new()
+			var mesh := SphereMesh.new()
+			mesh.radius = randf_range(1.0, 1.8)
+			mesh.height = mesh.radius * 0.72
+			mesh.radial_segments = 9
+			mesh.rings = 5
+			puff.mesh = mesh
+			puff.position = Vector3(float(j) * 1.25 - 1.8, randf_range(-0.25, 0.35), randf_range(-0.35, 0.35))
+			var cloud_mat := StandardMaterial3D.new()
+			cloud_mat.albedo_color = Color(0.88, 0.93, 0.94, 0.78)
+			cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			cloud_mat.roughness = 1.0
+			puff.material_override = cloud_mat
+			cloud.add_child(puff)
+		world_root.add_child(cloud)
+		cloud_nodes.append(cloud)
+
+	# A few warm fireflies hover around the shaded edges of the clearing.
+	for i in range(9):
+		var firefly := Node3D.new()
+		firefly.position = Vector3(randf_range(-9.0, 9.0), 0.7, randf_range(-9.0, 9.0))
+		var orb := MeshInstance3D.new()
+		var orb_mesh := SphereMesh.new()
+		orb_mesh.radius = 0.055
+		orb_mesh.height = 0.11
+		orb.mesh = orb_mesh
+		var orb_mat := StandardMaterial3D.new()
+		orb_mat.albedo_color = Color(0.93, 0.82, 0.42)
+		orb_mat.emission_enabled = true
+		orb_mat.emission = Color(0.95, 0.72, 0.25)
+		orb_mat.emission_energy_multiplier = 1.8
+		firefly.material_override = orb_mat
+		firefly.add_child(orb)
+		world_root.add_child(firefly)
+		firefly_nodes.append(firefly)
 
 func _build_landmarks() -> void:
 	# Small weathered stone arch: a recognizable destination on the path.
