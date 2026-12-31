@@ -1095,6 +1095,7 @@ func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_c
 	nameplate.outline_modulate = Color(0.04, 0.07, 0.05, 0.95)
 	npc.add_child(nameplate)
 	npc.set_meta("npc_id", "npc_" + npc_name.to_lower())
+	npc.set_meta("display_name", npc_name)
 	npc.set_meta("role", role)
 	npc.set_meta("interaction_ready", false)
 	world_root.add_child(npc)
