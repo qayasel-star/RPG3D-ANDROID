@@ -40,12 +40,20 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E "ERROR:|SCRIPT ERROR:|Parse Error:" godot-import.log; then
+            echo "Godot import reported errors."
+            exit 1
+          fi
 
       - name: Run main scene smoke test
         shell: bash
         run: |
           set -o pipefail
           "$GODOT_BIN" --headless --path . --quit-after 10 2>&1 | tee godot-runtime.log
+          if grep -E "ERROR:|SCRIPT ERROR:|Parse Error:" godot-runtime.log; then
+            echo "Godot runtime reported errors."
+            exit 1
+          fi
 
       - name: Upload diagnostic logs
         if: always()
