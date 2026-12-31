@@ -4,122 +4,353 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const JOYSTICK_SCRIPT := preload("res://scripts/virtual_joystick.gd")
 
 var player: CharacterBody3D
+var world_root: Node3D
 
 func _ready() -> void:
+	randomize()
 	_build_environment()
-	_build_world()
+	world_root = Node3D.new()
+	world_root.name = "World"
+	add_child(world_root)
+	_build_terrain()
+	_build_path()
+	_build_pond()
+	_build_forest()
+	_build_landmarks()
 	_spawn_player()
 	_build_hud()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	environment.sky.sky_material = ProceduralSkyMaterial.new()
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.68, 0.76, 0.86)
-	environment.ambient_light_energy = 0.7
-	world_env.environment = environment
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.20, 0.39, 0.58)
+	sky_mat.sky_horizon_color = Color(0.72, 0.82, 0.86)
+	sky_mat.ground_bottom_color = Color(0.15, 0.20, 0.18)
+	sky_mat.ground_horizon_color = Color(0.52, 0.60, 0.54)
+	sky_mat.sun_angle_max = 18.0
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.67, 0.75, 0.82)
+	env.ambient_light_energy = 0.72
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.66, 0.76, 0.78)
+	env.fog_density = 0.006
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	world_env.environment = env
 	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
+	sun.name = "WarmSun"
 	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_color = Color(1.0, 0.91, 0.76)
 	sun.light_energy = 1.25
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 55.0
+	sun.shadow_bias = 0.04
 	add_child(sun)
 
-func _build_world() -> void:
-	_add_box("Ground", Vector3(0, -0.5, 0), Vector3(42, 1, 42), Color(0.25, 0.43, 0.24), true)
-	_add_box("NorthBoundary", Vector3(0, 1.5, -21), Vector3(42, 3, 0.5), Color(0.2, 0.3, 0.2), true)
-	_add_box("SouthBoundary", Vector3(0, 1.5, 21), Vector3(42, 3, 0.5), Color(0.2, 0.3, 0.2), true)
-	_add_box("EastBoundary", Vector3(21, 1.5, 0), Vector3(0.5, 3, 42), Color(0.2, 0.3, 0.2), true)
-	_add_box("WestBoundary", Vector3(-21, 1.5, 0), Vector3(0.5, 3, 42), Color(0.2, 0.3, 0.2), true)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(0, 5, 0)
+	fill.omni_range = 18.0
+	fill.light_color = Color(0.48, 0.66, 0.82)
+	fill.light_energy = 0.22
+	add_child(fill)
 
-	_add_box("Pond", Vector3(8, -0.12, 5), Vector3(7, 0.18, 5), Color(0.12, 0.48, 0.66), false)
-	for i in range(18):
+func _terrain_height(x: float, z: float) -> float:
+	var hills := sin(x * 0.19) * 0.42 + cos(z * 0.16) * 0.34
+	var waves := sin((x + z) * 0.11) * 0.18
+	var clearing := exp(-((x * x) + (z * z)) / 105.0)
+	return hills + waves - clearing * 0.12
+
+func _build_terrain() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cells := 48
+	var span := 48.0
+	for z in range(cells):
+		for x in range(cells):
+			var x0 := -span * 0.5 + span * float(x) / cells
+			var x1 := -span * 0.5 + span * float(x + 1) / cells
+			var z0 := -span * 0.5 + span * float(z) / cells
+			var z1 := -span * 0.5 + span * float(z + 1) / cells
+			var a := Vector3(x0, _terrain_height(x0, z0), z0)
+			var b := Vector3(x1, _terrain_height(x1, z0), z0)
+			var c := Vector3(x0, _terrain_height(x0, z1), z1)
+			var d := Vector3(x1, _terrain_height(x1, z1), z1)
+			st.add_vertex(a); st.add_vertex(c); st.add_vertex(b)
+			st.add_vertex(b); st.add_vertex(c); st.add_vertex(d)
+	st.generate_normals()
+	var mesh := st.commit()
+	var ground := MeshInstance3D.new()
+	ground.name = "RollingMeadow"
+	ground.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.29, 0.43, 0.25)
+	mat.roughness = 1.0
+	mat.vertex_color_use_as_albedo = false
+	ground.material_override = mat
+	world_root.add_child(ground)
+
+	var collider := StaticBody3D.new()
+	collider.name = "TerrainCollision"
+	var shape := ConcavePolygonShape3D.new()
+	shape.set_faces(mesh.get_faces())
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collider.add_child(collision)
+	world_root.add_child(collider)
+
+	# A broad, softly colored clearing under the starting point.
+	_add_disc(Vector3(0, _terrain_height(0, 0) + 0.025, 0), 5.4, Color(0.38, 0.49, 0.28), 48)
+
+func _build_path() -> void:
+	var points := [Vector3(0, 0, 5.0), Vector3(1.0, 0, 8.0), Vector3(3.2, 0, 11.0), Vector3(6.2, 0, 13.0), Vector3(9.5, 0, 14.0)]
+	for i in range(points.size() - 1):
+		var p1: Vector3 = points[i]
+		var p2: Vector3 = points[i + 1]
+		var mid := (p1 + p2) * 0.5
+		mid.y = _terrain_height(mid.x, mid.z) + 0.035
+		var length := Vector2(p2.x - p1.x, p2.z - p1.z).length()
+		var strip := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(2.2, 0.07, length + 0.25)
+		strip.mesh = box
+		strip.position = mid
+		strip.rotation.y = atan2(p2.x - p1.x, p2.z - p1.z)
+		var path_mat := StandardMaterial3D.new()
+		path_mat.albedo_color = Color(0.55, 0.43, 0.29)
+		path_mat.roughness = 1.0
+		strip.material_override = path_mat
+		world_root.add_child(strip)
+
+func _build_pond() -> void:
+	var center := Vector3(10.0, _terrain_height(10, 5) - 0.02, 5.0)
+	_add_disc(center + Vector3(0, 0.03, 0), 4.1, Color(0.32, 0.38, 0.25), 48, Vector2(1.25, 0.78))
+	var water := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 0.24
+	sphere.radial_segments = 32
+	sphere.rings = 8
+	water.mesh = sphere
+	water.position = center + Vector3(0, 0.14, 0)
+	water.scale = Vector3(4.5, 0.16, 2.9)
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.12, 0.48, 0.58, 0.88)
+	water_mat.metallic = 0.18
+	water_mat.roughness = 0.2
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_mat.emission_enabled = true
+	water_mat.emission = Color(0.025, 0.12, 0.15)
+	water.material_override = water_mat
+	world_root.add_child(water)
+	for i in range(3):
+		var reed := _make_reed()
+		var angle := float(i) * 2.1
+		reed.position = center + Vector3(cos(angle) * 3.4, 0.0, sin(angle) * 2.0)
+		world_root.add_child(reed)
+	for i in range(4):
+		var stone := _make_rock(0.55 + float(i % 2) * 0.2)
+		var angle := float(i) * 1.55
+		stone.position = center + Vector3(cos(angle) * 4.6, 0.1, sin(angle) * 3.0)
+		world_root.add_child(stone)
+
+func _build_forest() -> void:
+	for i in range(34):
 		var angle := float(i) * 2.399
-		var distance := 7.0 + float(i % 4) * 2.2
+		var distance := 10.0 + float(i % 5) * 2.3
 		var x := cos(angle) * distance
 		var z := sin(angle) * distance
-		if Vector2(x, z).distance_to(Vector2(8, 5)) > 4.8:
-			_add_tree(Vector3(x, 0, z))
-	for i in range(12):
-		var x := float((i * 13) % 31) - 15.0
-		var z := float((i * 9) % 29) - 14.0
-		if Vector2(x, z).distance_to(Vector2.ZERO) > 4.0:
-			_add_rock(Vector3(x, 0, z))
+		if Vector2(x, z).distance_to(Vector2(10, 5)) < 6.0:
+			continue
+		if Vector2(x, z).length() < 7.0:
+			continue
+		_add_tree(Vector3(x, _terrain_height(x, z), z), 0.82 + float(i % 4) * 0.12)
+	for i in range(62):
+		var x := randf_range(-21.0, 21.0)
+		var z := randf_range(-21.0, 21.0)
+		if Vector2(x, z).length() < 5.8 or Vector2(x - 10, z - 5).length() < 5.2:
+			continue
+		if randf() < 0.58:
+			var grass := _make_grass()
+			grass.position = Vector3(x, _terrain_height(x, z), z)
+			grass.rotation.y = randf_range(0.0, TAU)
+			world_root.add_child(grass)
+		else:
+			var flower := _make_flower()
+			flower.position = Vector3(x, _terrain_height(x, z), z)
+			world_root.add_child(flower)
+	for i in range(16):
+		var x := randf_range(-20.0, 20.0)
+		var z := randf_range(-20.0, 20.0)
+		if Vector2(x, z).length() > 6.5:
+			var rock := _make_rock(randf_range(0.45, 0.9))
+			rock.position = Vector3(x, _terrain_height(x, z), z)
+			world_root.add_child(rock)
 
-func _add_box(label: String, pos: Vector3, dimensions: Vector3, color: Color, solid: bool) -> void:
-	var body := StaticBody3D.new() if solid else Node3D.new()
-	body.name = label
-	body.position = pos
-	add_child(body)
+func _build_landmarks() -> void:
+	# Small weathered stone arch: a recognizable destination on the path.
+	var stone_mat := _material(Color(0.43, 0.46, 0.43))
+	_add_landmark_block(Vector3(8.8, _terrain_height(8.8, 14) + 1.0, 14), Vector3(0.55, 2.0, 0.55), stone_mat)
+	_add_landmark_block(Vector3(11.5, _terrain_height(11.5, 14) + 1.0, 14), Vector3(0.55, 2.0, 0.55), stone_mat)
+	_add_landmark_block(Vector3(10.15, _terrain_height(10.15, 14) + 2.05, 14), Vector3(3.25, 0.55, 0.65), stone_mat)
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(10.15, _terrain_height(10.15, 14) + 2.7, 14)
+	glow.omni_range = 5.0
+	glow.light_color = Color(0.52, 0.83, 0.72)
+	glow.light_energy = 0.45
+	world_root.add_child(glow)
+
+func _add_landmark_block(pos: Vector3, size: Vector3, material: Material) -> void:
 	var mesh_instance := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
-	mesh.size = dimensions
+	mesh.size = size
 	mesh_instance.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	if label == "Pond":
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.roughness = 0.22
+	mesh_instance.position = pos
 	mesh_instance.material_override = material
-	body.add_child(mesh_instance)
-	if solid:
-		var collision := CollisionShape3D.new()
-		var shape := BoxShape3D.new()
-		shape.size = dimensions
-		collision.shape = shape
-		body.add_child(collision)
+	world_root.add_child(mesh_instance)
 
-func _add_tree(pos: Vector3) -> void:
+func _add_disc(pos: Vector3, radius: float, color: Color, segments: int, stretch := Vector2.ONE) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(segments):
+		var a1 := TAU * float(i) / segments
+		var a2 := TAU * float(i + 1) / segments
+		st.add_vertex(Vector3.ZERO)
+		st.add_vertex(Vector3(cos(a1) * radius * stretch.x, 0, sin(a1) * radius * stretch.y))
+		st.add_vertex(Vector3(cos(a2) * radius * stretch.x, 0, sin(a2) * radius * stretch.y))
+	st.generate_normals()
+	var disc := MeshInstance3D.new()
+	disc.mesh = st.commit()
+	disc.position = pos
+	var mat := _material(color)
+	disc.material_override = mat
+	world_root.add_child(disc)
+
+func _add_tree(pos: Vector3, tree_scale: float) -> void:
 	var tree := Node3D.new()
 	tree.position = pos
-	add_child(tree)
+	tree.scale = Vector3.ONE * tree_scale
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.18
-	trunk_mesh.bottom_radius = 0.28
-	trunk_mesh.height = 1.8
+	trunk_mesh.top_radius = 0.16
+	trunk_mesh.bottom_radius = 0.27
+	trunk_mesh.height = 2.1
 	trunk.mesh = trunk_mesh
-	trunk.position.y = 0.9
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.29, 0.18, 0.1)
-	trunk.material_override = bark
+	trunk.position.y = 1.05
+	trunk.material_override = _material(Color(0.30, 0.19, 0.12))
 	tree.add_child(trunk)
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 1.05
-	crown_mesh.height = 2.0
-	crown.mesh = crown_mesh
-	crown.position.y = 2.35
-	var leaves := StandardMaterial3D.new()
-	leaves.albedo_color = Color(0.13, 0.34 + float(randi() % 12) / 100.0, 0.18)
-	crown.material_override = leaves
-	tree.add_child(crown)
+	for j in range(3):
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = 1.0 - float(j) * 0.12
+		crown_mesh.height = 1.8
+		crown_mesh.radial_segments = 8
+		crown_mesh.rings = 5
+		crown.mesh = crown_mesh
+		crown.position = Vector3(randf_range(-0.25, 0.25), 2.15 + float(j) * 0.48, randf_range(-0.2, 0.2))
+		crown.material_override = _material(Color(0.12 + float(j) * 0.025, 0.31 + randf_range(0.0, 0.08), 0.18))
+		tree.add_child(crown)
+	world_root.add_child(tree)
 
-func _add_rock(pos: Vector3) -> void:
+func _make_rock(size: float) -> Node3D:
 	var rock := MeshInstance3D.new()
 	var mesh := SphereMesh.new()
-	mesh.radius = 0.65
-	mesh.height = 0.9
+	mesh.radius = size
+	mesh.height = size * 1.25
+	mesh.radial_segments = 7
+	mesh.rings = 4
 	rock.mesh = mesh
-	rock.position = pos + Vector3(0, 0.35, 0)
-	rock.scale = Vector3(1.2, 0.7, 0.9)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.36, 0.38, 0.37)
-	rock.material_override = material
-	add_child(rock)
+	rock.scale = Vector3(1.25, 0.72, 0.92)
+	rock.material_override = _material(Color(0.36, 0.39, 0.38))
+	return rock
+
+func _make_grass() -> Node3D:
+	var tuft := Node3D.new()
+	var mat := _material(Color(0.36, 0.53, 0.27))
+	for i in range(3):
+		var blade := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.055, randf_range(0.25, 0.48), 0.07)
+		blade.mesh = mesh
+		blade.position = Vector3(randf_range(-0.12, 0.12), mesh.size.y * 0.5, randf_range(-0.1, 0.1))
+		blade.rotation.z = randf_range(-0.22, 0.22)
+		blade.material_override = mat
+		tuft.add_child(blade)
+	return tuft
+
+func _make_flower() -> Node3D:
+	var flower := Node3D.new()
+	var stem := MeshInstance3D.new()
+	var stem_mesh := CylinderMesh.new()
+	stem_mesh.top_radius = 0.018
+	stem_mesh.bottom_radius = 0.025
+	stem_mesh.height = 0.34
+	stem.mesh = stem_mesh
+	stem.position.y = 0.17
+	stem.material_override = _material(Color(0.18, 0.38, 0.17))
+	flower.add_child(stem)
+	var bloom := MeshInstance3D.new()
+	var bloom_mesh := SphereMesh.new()
+	bloom_mesh.radius = 0.12
+	bloom_mesh.height = 0.16
+	bloom.mesh = bloom_mesh
+	bloom.position.y = 0.38
+	bloom.material_override = _material([Color(0.95, 0.78, 0.38), Color(0.88, 0.55, 0.65), Color(0.88, 0.87, 0.72)][randi() % 3])
+	flower.add_child(bloom)
+	return flower
+
+func _make_reed() -> Node3D:
+	var reed := Node3D.new()
+	var mat := _material(Color(0.38, 0.48, 0.25))
+	for i in range(4):
+		var blade := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.045, 0.8 + randf() * 0.3, 0.05)
+		blade.mesh = mesh
+		blade.position = Vector3(randf_range(-0.18, 0.18), mesh.size.y * 0.5, randf_range(-0.15, 0.15))
+		blade.rotation.z = randf_range(-0.2, 0.2)
+		blade.material_override = mat
+		reed.add_child(blade)
+	return reed
+
+func _material(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.92
+	return mat
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
-	player.position = Vector3(0, 0.2, 0)
-	add_child(player)
+	player.position = Vector3(0, _terrain_height(0, 0) + 0.1, 0)
+	world_root.add_child(player)
 
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "GameHUD"
 	add_child(layer)
+	var title := Label.new()
+	title.text = "VALLE ESMERALDA"
+	title.position = Vector2(28, 22)
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.95, 0.91, 0.76))
+	title.add_theme_color_override("font_shadow_color", Color(0.05, 0.09, 0.07, 0.9))
+	title.add_theme_constant_override("shadow_offset_x", 2)
+	title.add_theme_constant_override("shadow_offset_y", 2)
+	layer.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "ZONA DE EXPLORACIÓN"
+	subtitle.position = Vector2(30, 50)
+	subtitle.add_theme_font_size_override("font_size", 11)
+	subtitle.add_theme_color_override("font_color", Color(0.78, 0.86, 0.79))
+	layer.add_child(subtitle)
+
 	var joystick := Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.name = "VirtualJoystick"
@@ -127,22 +358,27 @@ func _build_hud() -> void:
 	joystick.anchor_top = 1.0
 	joystick.anchor_right = 0.0
 	joystick.anchor_bottom = 1.0
-	joystick.offset_left = 24
+	joystick.offset_left = 22
 	joystick.offset_top = -184
-	joystick.offset_right = 184
+	joystick.offset_right = 182
 	joystick.offset_bottom = -24
 	layer.add_child(joystick)
 	joystick.direction_changed.connect(_on_joystick_changed)
 
-	var title := Label.new()
-	title.text = "ZONA INICIAL"
-	title.position = Vector2(28, 22)
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color(1, 1, 1))
-	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
-	title.add_theme_constant_override("shadow_offset_x", 2)
-	title.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(title)
+	var hint := Label.new()
+	hint.text = "Explora el valle"
+	hint.anchor_left = 1.0
+	hint.anchor_right = 1.0
+	hint.anchor_top = 1.0
+	hint.anchor_bottom = 1.0
+	hint.offset_left = -190
+	hint.offset_right = -22
+	hint.offset_top = -48
+	hint.offset_bottom = -22
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.9, 0.92, 0.82))
+	layer.add_child(hint)
 
 func _on_joystick_changed(value: Vector2) -> void:
 	if is_instance_valid(player):
