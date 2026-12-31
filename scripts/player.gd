@@ -6,6 +6,7 @@ extends CharacterBody3D
 @export var turn_speed: float = 10.0
 
 var move_input := Vector2.ZERO
+var animation_clock := 0.0
 
 func _physics_process(delta: float) -> void:
 	var input_dir := move_input
@@ -41,6 +42,18 @@ func _physics_process(delta: float) -> void:
 		var target_angle := atan2(direction.x, direction.z)
 		$Visual.rotation.y = lerp_angle($Visual.rotation.y, target_angle, turn_speed * delta)
 	move_and_slide()
+
+func _process(delta: float) -> void:
+	animation_clock += delta
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.35
+	var swing := sin(animation_clock * (9.0 if moving else 2.0))
+	var amount := 0.48 if moving else 0.045
+	$Visual/LeftLeg.rotation.x = swing * amount
+	$Visual/RightLeg.rotation.x = -swing * amount
+	$Visual/LeftArm.rotation.x = -swing * amount * 0.8
+	$Visual/RightArm.rotation.x = swing * amount * 0.8
+	$Visual/Body.position.y = 0.93 + (abs(swing) * 0.035 if moving else sin(animation_clock * 2.0) * 0.018)
+	$Visual/Head.position.y = 1.75 + (abs(swing) * 0.025 if moving else 0.0)
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value
