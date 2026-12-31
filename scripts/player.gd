@@ -50,12 +50,12 @@ func _process(delta: float) -> void:
 	animation_clock += delta
 	var planar_speed := Vector2(velocity.x, velocity.z).length()
 	var moving := planar_speed > 0.35
-	var speed_ratio := clamp(planar_speed / move_speed, 0.0, 1.25)
+	var speed_ratio: float = clampf(planar_speed / move_speed, 0.0, 1.25)
 	gait_blend = move_toward(gait_blend, 1.0 if moving else 0.0, delta * 4.5)
 	if moving:
 		gait_phase += delta * lerp(7.0, 12.5, speed_ratio)
 	var swing := sin(gait_phase)
-	var stride := 0.52 * speed_ratio * gait_blend
+	var stride: float = 0.52 * speed_ratio * gait_blend
 	var idle_breath := sin(animation_clock * 2.1)
 	$Visual/LeftLeg.rotation.x = swing * stride
 	$Visual/RightLeg.rotation.x = -swing * stride
