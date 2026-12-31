@@ -56,6 +56,19 @@ Los seis prototipos siguientes están en `scripts/main.gd` como modelos ambienta
 | `stone_mauler` | Demoledor de Roca | Bestia cuadrúpeda de placas pétreas y mandíbula ancha | Golpe de hombro con fragmentos que saltan | Lomas |
 | `silence_warden` | Guardián de la Quietud | Figura alta, rostro velado y cintas oscuras suspendidas | Se descompone en motas silenciosas y reaparece | Zonas afectadas por la Quietud |
 
+
+## Prototipos visuales añadidos — primera familia
+
+Se incorporaron cuatro modelos procedurales low-poly a la escena inicial:
+- **Saltahoja** (`leaf_sprinter`): cuerpo compacto, grandes cuartos traseros y apéndices foliares; pequeños saltos ambientales.
+- **Cortezudo** (`barkling`): tronco robusto, raíces-patas y brote dorsal; balanceo sutil.
+- **Polilla de Rocío** (`dew_moth`): cuerpo estrecho, alas anchas y antenas; aleteo procedural.
+- **Cangrejo de Guijarros** (`pebble_crab`): caparazón bajo, seis patas y pinzas asimétricas; desplazamiento ambiental lateral simulado.
+
+Cada modelo tiene ID y nombre propios, posición de referencia y parámetros de movimiento. Se construyen con mallas primitivas y materiales compartidos cuando es posible, sin texturas externas ni esqueletos importados.
+
+**Estado:** son prototipos visuales ambientales. No tienen colisiones propias, navegación, IA, combate, daño, botín, interacción ni estados de ataque/huida. Las animaciones actuales son ambientales y no equivalen a un conjunto completo de clips.
+
 ## Lenguaje de animación
 Cada criatura debe recibir un conjunto de clips o animaciones procedurales equivalentes:
 1. **Idle:** respiración, mirada, antenas/orejas/cola y microgestos.
