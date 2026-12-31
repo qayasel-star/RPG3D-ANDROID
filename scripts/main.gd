@@ -21,6 +21,7 @@ var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
 var fish_nodes: Array[Node3D] = []
+var turtle_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
 var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
@@ -389,6 +390,18 @@ func _process(delta: float) -> void:
 		var fin := fish.get_node_or_null("DorsalFin")
 		if fin:
 			fin.rotation.z = sin(phase * 2.0) * 0.06
+
+	for i in range(turtle_nodes.size()):
+		var turtle := turtle_nodes[i]
+		var phase := ambient_clock * float(turtle.get_meta("motion_rate")) + float(i) * 2.2
+		turtle.position.x = turtle.get_meta("home_x") + sin(phase * 0.34) * 0.16
+		turtle.position.z = turtle.get_meta("home_z") + cos(phase * 0.29) * 0.12
+		turtle.position.y = _terrain_height(turtle.position.x, turtle.position.z) + 0.035 + max(0.0, sin(phase * 0.7)) * 0.018
+		turtle.rotation.y = float(turtle.get_meta("heading")) + sin(phase * 0.34) * 0.12
+		for leg_index in range(4):
+			var flipper := turtle.get_node_or_null("Flipper%d" % leg_index)
+			if flipper:
+				flipper.rotation.z = sin(phase * 2.1 + float(leg_index) * PI * 0.5) * 0.16
 
 	for i in range(ambient_motes.size()):
 		var mote := ambient_motes[i]
@@ -2736,3 +2749,71 @@ func _build_pond_life() -> void:
 		fish.position = Vector3(float(data["x"]), float(fish.get_meta("water_y")), float(data["z"]))
 		world_root.add_child(fish)
 		fish_nodes.append(fish)
+
+	# Two moss-backed pond turtles rest and paddle near the shoreline.
+	for i in range(2):
+		var turtle := Node3D.new()
+		turtle.name = "MossTurtle_%02d" % i
+		var shell_mat := _material(Color(0.25 + float(i) * 0.06, 0.36, 0.25))
+		var belly_mat := _material(Color(0.66, 0.57, 0.39))
+		var skin_mat := _material(Color(0.39, 0.53, 0.34))
+		var shell := MeshInstance3D.new()
+		var shell_mesh := SphereMesh.new()
+		shell_mesh.radius = 0.38
+		shell_mesh.height = 0.36
+		shell_mesh.radial_segments = 12
+		shell_mesh.rings = 6
+		shell.mesh = shell_mesh
+		shell.scale = Vector3(1.0, 0.82, 1.18)
+		shell.position.y = 0.20
+		shell.material_override = shell_mat
+		turtle.add_child(shell)
+		var belly := MeshInstance3D.new()
+		var belly_mesh := SphereMesh.new()
+		belly_mesh.radius = 0.31
+		belly_mesh.height = 0.16
+		belly.mesh = belly_mesh
+		belly.scale = Vector3(1.0, 0.45, 1.12)
+		belly.position.y = 0.08
+		belly.material_override = belly_mat
+		turtle.add_child(belly)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.15
+		head_mesh.height = 0.20
+		head.mesh = head_mesh
+		head.name = "Head"
+		head.position = Vector3(0.0, 0.18, 0.43)
+		head.material_override = skin_mat
+		turtle.add_child(head)
+		for leg_index in range(4):
+			var flipper := MeshInstance3D.new()
+			var flipper_mesh := SphereMesh.new()
+			flipper_mesh.radius = 0.13
+			flipper_mesh.height = 0.10
+			flipper.mesh = flipper_mesh
+			flipper.name = "Flipper%d" % leg_index
+			var side := -1.0 if leg_index % 2 == 0 else 1.0
+			var front := 1.0 if leg_index < 2 else -1.0
+			flipper.position = Vector3(side * 0.27, 0.06, front * 0.23)
+			flipper.material_override = skin_mat
+			turtle.add_child(flipper)
+		for spot_index in range(5):
+			var spot := MeshInstance3D.new()
+			var spot_mesh := SphereMesh.new()
+			spot_mesh.radius = 0.045
+			spot_mesh.height = 0.025
+			spot.mesh = spot_mesh
+			spot.position = Vector3(cos(float(spot_index) * 1.25) * 0.19, 0.40, sin(float(spot_index) * 1.25) * 0.22)
+			spot.material_override = _material(Color(0.48, 0.57, 0.31))
+			turtle.add_child(spot)
+		var tx := 6.5 + float(i) * 6.8
+		var tz := 5.4 + float(i) * 0.6
+		turtle.position = Vector3(tx, _terrain_height(tx, tz) + 0.035, tz)
+		turtle.rotation.y = -0.35 if i == 0 else 2.55
+		turtle.set_meta("home_x", tx)
+		turtle.set_meta("home_z", tz)
+		turtle.set_meta("heading", turtle.rotation.y)
+		turtle.set_meta("motion_rate", 0.48 + float(i) * 0.08)
+		world_root.add_child(turtle)
+		turtle_nodes.append(turtle)
