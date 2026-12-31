@@ -95,3 +95,9 @@ Se incorporaron cuatro peces ornamentales procedurales de pequeño tamaño, con 
 Se añadieron dos tortugas de ribera con caparazón abovedado, vientre diferenciado, cabeza y cuatro aletas/patas. Presentan pequeños desplazamientos, balanceo corporal y movimientos alternos de las extremidades para sugerir descanso y nado lento cerca de la orilla.
 
 **Estado:** prototipos ambientales visuales. No incluyen navegación acuática, interacción, captura, alimentación, reproducción ni sistema de fauna funcional.
+
+
+### Insectos de la Laguna de los Ecos
+Se añadieron tres libélulas de tonos diferenciados que patrullan el borde del agua a distintas alturas, con aleteo rápido, oscilación de abdomen y trayectorias suaves. También se incorporaron tres patinadores de agua de cuerpo pequeño y seis patas articuladas, que se deslizan cerca de la superficie.
+
+**Estado:** prototipos ambientales visuales de bajo coste, construidos con mallas procedurales. No incluyen captura, interacción, reproducción, IA ecológica ni recompensas. La escena y las animaciones aún requieren validación dentro de Godot.
