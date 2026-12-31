@@ -1,6 +1,11 @@
 name: Build Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-apk.yml"
+      - "export_presets.cfg"
   workflow_dispatch:
 
 # Never run two Android builds for this project at the same time.
@@ -25,10 +30,15 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
+      - name: Create temporary Android debug signing key
+        run: |
+          mkdir -p .godot build
+          keytool -genkeypair -v -keystore .godot/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Export Android debug APK
         run: |
-          mkdir -p build
           godot --headless --path . --export-debug "Android" build/RPG3D-ANDROID.apk
+          test -s build/RPG3D-ANDROID.apk
 
       - name: Upload APK artifact
         if: success()
