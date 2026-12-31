@@ -2,6 +2,9 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const JOYSTICK_SCRIPT := preload("res://scripts/virtual_joystick.gd")
+const TERRAIN_SHADER := preload("res://shaders/terrain.gdshader")
+const WATER_SHADER := preload("res://shaders/water.gdshader")
+const FOLIAGE_SHADER := preload("res://shaders/foliage.gdshader")
 
 var player: CharacterBody3D
 var world_root: Node3D
@@ -90,10 +93,8 @@ func _build_terrain() -> void:
 	var ground := MeshInstance3D.new()
 	ground.name = "RollingMeadow"
 	ground.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.29, 0.43, 0.25)
-	mat.roughness = 1.0
-	mat.vertex_color_use_as_albedo = false
+	var mat := ShaderMaterial.new()
+	mat.shader = TERRAIN_SHADER
 	ground.material_override = mat
 	world_root.add_child(ground)
 
@@ -141,13 +142,8 @@ func _build_pond() -> void:
 	water.mesh = sphere
 	water.position = center + Vector3(0, 0.14, 0)
 	water.scale = Vector3(4.5, 0.16, 2.9)
-	var water_mat := StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.12, 0.48, 0.58, 0.88)
-	water_mat.metallic = 0.18
-	water_mat.roughness = 0.2
-	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_mat.emission_enabled = true
-	water_mat.emission = Color(0.025, 0.12, 0.15)
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = WATER_SHADER
 	water.material_override = water_mat
 	world_root.add_child(water)
 	for i in range(3):
@@ -255,7 +251,11 @@ func _add_tree(pos: Vector3, tree_scale: float) -> void:
 		crown_mesh.rings = 5
 		crown.mesh = crown_mesh
 		crown.position = Vector3(randf_range(-0.25, 0.25), 2.15 + float(j) * 0.48, randf_range(-0.2, 0.2))
-		crown.material_override = _material(Color(0.12 + float(j) * 0.025, 0.31 + randf_range(0.0, 0.08), 0.18))
+		var leaf_mat := ShaderMaterial.new()
+		leaf_mat.shader = FOLIAGE_SHADER
+		leaf_mat.set_shader_parameter("leaf_color", Color(0.14 + float(j) * 0.025, 0.34 + randf_range(0.0, 0.08), 0.19, 1.0))
+		leaf_mat.set_shader_parameter("wind_strength", 0.055 + float(j) * 0.012)
+		crown.material_override = leaf_mat
 		tree.add_child(crown)
 	world_root.add_child(tree)
 
@@ -273,7 +273,11 @@ func _make_rock(size: float) -> Node3D:
 
 func _make_grass() -> Node3D:
 	var tuft := Node3D.new()
-	var mat := _material(Color(0.36, 0.53, 0.27))
+	var mat := ShaderMaterial.new()
+	mat.shader = FOLIAGE_SHADER
+	mat.set_shader_parameter("leaf_color", Color(0.36, 0.53, 0.27, 1.0))
+	mat.set_shader_parameter("wind_strength", 0.16)
+	mat.set_shader_parameter("wind_speed", 1.8)
 	for i in range(3):
 		var blade := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
@@ -308,7 +312,10 @@ func _make_flower() -> Node3D:
 
 func _make_reed() -> Node3D:
 	var reed := Node3D.new()
-	var mat := _material(Color(0.38, 0.48, 0.25))
+	var mat := ShaderMaterial.new()
+	mat.shader = FOLIAGE_SHADER
+	mat.set_shader_parameter("leaf_color", Color(0.38, 0.48, 0.25, 1.0))
+	mat.set_shader_parameter("wind_strength", 0.18)
 	for i in range(4):
 		var blade := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
