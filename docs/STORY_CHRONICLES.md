@@ -43,6 +43,9 @@ El Vigía Velado revela que el ritual original fue alterado. El Heredero del Sil
 ### Final de saga — Un mundo que aún puede cambiar
 El protagonista impide que el Heredero reúna los fragmentos. La Quietud retrocede en las tierras conocidas, pero el Cristal no puede reconstruirse exactamente como era: el mundo necesita un nuevo equilibrio. Más señales se encienden tras el horizonte y llega un mensaje desde una región que nadie en el valle recuerda. La primera saga cierra su conflicto inmediato y abre la puerta a nuevas aventuras.
 
+## Mundo, asentamientos y biomas
+El catálogo de regiones, biomas, aldeas, ciudades y roles de NPC se mantiene en `docs/WORLD_ATLAS.md`. Greenhollow es la aldea inicial; Villa de las Campanas, Puerto de Velas Grises, Bastión de Alba y Ciudadela de Ceniza son asentamientos previstos para capítulos y expansiones posteriores.
+
 ## Cómo añadir escenarios en futuras actualizaciones
 Cada escenario nuevo se incorpora como una expedición o capítulo modular. Debe tener:
 1. ID estable, nombre, bioma, cultura e historia.
