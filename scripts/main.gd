@@ -237,7 +237,7 @@ func _build_forest() -> void:
 		var z := randf_range(-21.0, 21.0)
 		if Vector2(x, z).length() < 6.0 or Vector2(x - 10.0, z - 5.0).length() < 5.4 or Vector2(x + 13.0, z + 2.5).length() < 7.2:
 			continue
-		var shrub := _make_shrub(i)
+		var shrub := _make_shrub_variant(i)
 		shrub.position = Vector3(x, _terrain_height(x, z), z)
 		shrub.rotation.y = randf_range(0.0, TAU)
 		shrub.scale = Vector3.ONE * randf_range(0.72, 1.18)
@@ -1652,7 +1652,7 @@ func _add_tree(pos: Vector3, tree_scale: float) -> void:
 		tree.add_child(crown)
 	world_root.add_child(tree)
 
-func _make_shrub(index: int) -> Node3D:
+func _make_shrub_variant(index: int) -> Node3D:
 	var shrub := Node3D.new()
 	var colors := [Color(0.18, 0.35, 0.19), Color(0.25, 0.40, 0.20), Color(0.16, 0.30, 0.22)]
 	var mat := ShaderMaterial.new()
