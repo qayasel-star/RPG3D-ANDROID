@@ -65,6 +65,10 @@ func _process(delta: float) -> void:
 	$Visual/Backpack.rotation.x = sin(gait_phase - 0.35) * 0.055 * speed_ratio
 	$Visual/Cape.rotation.x = 0.10 + sin(animation_clock * 3.2 + gait_phase) * (0.07 + speed_ratio * 0.11)
 	$Visual/Cape.rotation.z = sin(animation_clock * 2.0) * 0.035
+	$Visual/Head.rotation.x = sin(animation_clock * 0.85) * 0.018 + (swing * 0.025 * speed_ratio)
+	$Visual/Head.rotation.y = sin(animation_clock * 0.48) * 0.035
+	$Visual/LeftGlove.rotation.x = sin(gait_phase + 0.4) * 0.12 * speed_ratio
+	$Visual/RightGlove.rotation.x = -sin(gait_phase + 0.4) * 0.12 * speed_ratio
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value

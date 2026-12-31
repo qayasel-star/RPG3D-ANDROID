@@ -10,6 +10,7 @@ var player: CharacterBody3D
 var world_root: Node3D
 var cloud_nodes: Array[Node3D] = []
 var firefly_nodes: Array[Node3D] = []
+var butterfly_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 
 func _ready() -> void:
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_build_forest()
 	_build_flora_details()
 	_build_sky_details()
+	_build_butterflies()
 	_build_landmarks()
 	_spawn_player()
 	_build_hud()
@@ -208,6 +210,16 @@ func _process(delta: float) -> void:
 		glow.position.y = 0.65 + sin(phase) * 0.28
 		glow.position.x += sin(phase * 0.43) * delta * 0.12
 		glow.position.z += cos(phase * 0.37) * delta * 0.10
+	for i in range(butterfly_nodes.size()):
+		var butterfly := butterfly_nodes[i]
+		var phase := ambient_clock * 1.25 + float(i) * 2.4
+		butterfly.position.y += sin(phase * 1.8) * delta * 0.16
+		butterfly.position.x += cos(phase) * delta * 0.24
+		butterfly.position.z += sin(phase * 0.72) * delta * 0.20
+		butterfly.rotation.y = atan2(cos(phase), sin(phase * 0.72))
+		var wing_flap := sin(ambient_clock * 15.0 + float(i)) * 0.75
+		butterfly.get_node("LeftWing").rotation.y = wing_flap
+		butterfly.get_node("RightWing").rotation.y = -wing_flap
 
 func _build_flora_details() -> void:
 	# Small shrubs and fern-like plants break up repeated silhouettes.
@@ -348,12 +360,84 @@ func _build_sky_details() -> void:
 		world_root.add_child(firefly)
 		firefly_nodes.append(firefly)
 
+func _build_butterflies() -> void:
+	var wing_colors := [Color(0.88, 0.58, 0.30), Color(0.45, 0.70, 0.78), Color(0.78, 0.58, 0.75)]
+	for i in range(6):
+		var butterfly := Node3D.new()
+		butterfly.position = Vector3(randf_range(-10.0, 10.0), randf_range(0.8, 1.8), randf_range(-10.0, 10.0))
+		var body := MeshInstance3D.new()
+		var body_mesh := CapsuleMesh.new()
+		body_mesh.radius = 0.025
+		body_mesh.height = 0.18
+		body.mesh = body_mesh
+		body.rotation.x = PI * 0.5
+		body.material_override = _material(Color(0.16, 0.13, 0.10))
+		butterfly.add_child(body)
+		for side in [-1, 1]:
+			var wing := MeshInstance3D.new()
+			wing.name = "LeftWing" if side == -1 else "RightWing"
+			var wing_mesh := SphereMesh.new()
+			wing_mesh.radius = 0.13
+			wing_mesh.height = 0.045
+			wing_mesh.radial_segments = 8
+			wing_mesh.rings = 4
+			wing.mesh = wing_mesh
+			wing.position.x = float(side) * 0.11
+			wing.scale = Vector3(1.0, 1.0, 1.35)
+			wing.material_override = _material(wing_colors[i % wing_colors.size()])
+			butterfly.add_child(wing)
+		world_root.add_child(butterfly)
+		butterfly_nodes.append(butterfly)
+
 func _build_landmarks() -> void:
 	# Small weathered stone arch: a recognizable destination on the path.
 	var stone_mat := _material(Color(0.43, 0.46, 0.43))
 	_add_landmark_block(Vector3(8.8, _terrain_height(8.8, 14) + 1.0, 14), Vector3(0.55, 2.0, 0.55), stone_mat)
 	_add_landmark_block(Vector3(11.5, _terrain_height(11.5, 14) + 1.0, 14), Vector3(0.55, 2.0, 0.55), stone_mat)
 	_add_landmark_block(Vector3(10.15, _terrain_height(10.15, 14) + 2.05, 14), Vector3(3.25, 0.55, 0.65), stone_mat)
+	# Broken low walls make the arch feel like part of an older ruin.
+	for i in range(4):
+		var ruin := MeshInstance3D.new()
+		var ruin_mesh := BoxMesh.new()
+		ruin_mesh.size = Vector3(0.75, 0.42 + float(i % 2) * 0.22, 0.62)
+		ruin.mesh = ruin_mesh
+		var side := -1.0 if i < 2 else 1.0
+		ruin.position = Vector3(7.8 + float(i % 2) * 0.55, _terrain_height(7.8, 14.8) + 0.22, 15.0 + side * 0.45)
+		ruin.rotation.y = float(i) * 0.24
+		ruin.material_override = stone_mat
+		world_root.add_child(ruin)
+
+	# Two small lanterns frame the passage without overwhelming the scene.
+	for side in [-1.0, 1.0]:
+		var post := MeshInstance3D.new()
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = 0.07
+		post_mesh.bottom_radius = 0.10
+		post_mesh.height = 1.35
+		post.mesh = post_mesh
+		post.position = Vector3(8.0 if side < 0.0 else 12.3, _terrain_height(8.0 if side < 0.0 else 12.3, 13.0) + 0.68, 13.0)
+		post.material_override = _material(Color(0.25, 0.17, 0.11))
+		world_root.add_child(post)
+		var lamp := MeshInstance3D.new()
+		var lamp_mesh := SphereMesh.new()
+		lamp_mesh.radius = 0.16
+		lamp_mesh.height = 0.24
+		lamp.mesh = lamp_mesh
+		lamp.position = post.position + Vector3(0, 0.78, 0)
+		var lamp_mat := StandardMaterial3D.new()
+		lamp_mat.albedo_color = Color(0.95, 0.67, 0.28)
+		lamp_mat.emission_enabled = true
+		lamp_mat.emission = Color(1.0, 0.48, 0.12)
+		lamp_mat.emission_energy_multiplier = 1.25
+		lamp.material_override = lamp_mat
+		world_root.add_child(lamp)
+		var lamp_light := OmniLight3D.new()
+		lamp_light.position = lamp.position
+		lamp_light.omni_range = 3.0
+		lamp_light.light_color = Color(1.0, 0.58, 0.28)
+		lamp_light.light_energy = 0.35
+		world_root.add_child(lamp_light)
+
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(10.15, _terrain_height(10.15, 14) + 2.7, 14)
 	glow.omni_range = 5.0
