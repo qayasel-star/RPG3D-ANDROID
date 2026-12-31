@@ -424,6 +424,22 @@ func _process(delta: float) -> void:
 			claw_l.rotation.x = sin(phase * 1.8) * 0.10
 		if claw_r:
 			claw_r.rotation.x = -sin(phase * 1.8) * 0.13
+		# Species-specific secondary motion: alert ears, a swaying bark crown,
+		# and independently twitching moth feelers make the silhouettes readable.
+		var ear_right := critter.get_node_or_null("EarRight")
+		if ear and ear_right:
+			ear.rotation.z = -0.22 + sin(phase * 1.5) * 0.12
+			ear_right.rotation.z = 0.22 - sin(phase * 1.35 + 0.8) * 0.11
+		var crown_shoot := critter.get_node_or_null("CrownShoot")
+		if crown_shoot:
+			crown_shoot.rotation.z = sin(phase * 0.9) * 0.09
+			crown_shoot.rotation.x = cos(phase * 0.72) * 0.06
+		var feeler_l := critter.get_node_or_null("FeelerL")
+		var feeler_r := critter.get_node_or_null("FeelerR")
+		if feeler_l:
+			feeler_l.rotation.z = -0.35 + sin(phase * 2.1) * 0.12
+		if feeler_r:
+			feeler_r.rotation.z = 0.35 - sin(phase * 1.9 + 0.6) * 0.12
 
 	for i in range(farm_birds.size()):
 		var chicken := farm_birds[i]
@@ -681,6 +697,7 @@ func _make_small_creature(kind: int, tint: Color, index: int) -> Node3D:
 		var sm := PrismMesh.new()
 		sm.size = Vector3(0.16,0.38,0.13)
 		shoot.mesh = sm
+		shoot.name = "CrownShoot"
 		shoot.position = Vector3(0,0.87,0)
 		shoot.material_override = pale
 		root.add_child(shoot)
@@ -720,6 +737,7 @@ func _make_small_creature(kind: int, tint: Color, index: int) -> Node3D:
 			fm.bottom_radius = 0.018
 			fm.height = 0.23
 			feeler.mesh = fm
+			feeler.name = "FeelerL" if side < 0.0 else "FeelerR"
 			feeler.position = Vector3(side*0.06,0.70,-0.13)
 			feeler.rotation.z = side*0.35
 			feeler.material_override = pale
