@@ -24,6 +24,8 @@ var fish_nodes: Array[Node3D] = []
 var turtle_nodes: Array[Node3D] = []
 var dragonfly_nodes: Array[Node3D] = []
 var water_skater_nodes: Array[Node3D] = []
+var frog_nodes: Array[Node3D] = []
+var tadpole_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
 var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
@@ -433,6 +435,31 @@ func _process(delta: float) -> void:
 			var leg := skater.get_node_or_null("Leg%d" % leg_index)
 			if leg:
 				leg.rotation.z = sin(phase * 3.2 + float(leg_index) * 1.05) * 0.13
+
+	for i in range(frog_nodes.size()):
+		var frog := frog_nodes[i]
+		var phase := ambient_clock * float(frog.get_meta("motion_rate")) + float(i) * 2.4
+		var home: Vector3 = frog.get_meta("home_position")
+		var crouch := max(0.0, sin(phase * 1.35))
+		frog.position = home + Vector3(sin(phase * 0.28) * 0.20, crouch * 0.035, cos(phase * 0.24) * 0.16)
+		frog.rotation.y = float(frog.get_meta("heading")) + sin(phase * 0.28) * 0.18
+		var head := frog.get_node_or_null("Head")
+		if head:
+			head.rotation.x = sin(phase * 1.7) * 0.08
+		for leg_index in range(4):
+			var leg := frog.get_node_or_null("Leg%d" % leg_index)
+			if leg:
+				leg.rotation.x = sin(phase * 1.35 + float(leg_index) * PI * 0.5) * 0.12
+
+	for i in range(tadpole_nodes.size()):
+		var tadpole := tadpole_nodes[i]
+		var phase := ambient_clock * float(tadpole.get_meta("swim_rate")) + float(i) * 1.6
+		var home: Vector3 = tadpole.get_meta("home_position")
+		tadpole.position = home + Vector3(cos(phase) * 0.42, sin(phase * 1.8) * 0.025, sin(phase) * 0.30)
+		tadpole.rotation.y = -phase + PI * 0.5
+		var tail := tadpole.get_node_or_null("Tail")
+		if tail:
+			tail.rotation.y = sin(phase * 5.0) * 0.55
 
 	for i in range(ambient_motes.size()):
 		var mote := ambient_motes[i]
@@ -2955,3 +2982,112 @@ func _build_pond_life() -> void:
 		skater.set_meta("display_name", "Patinador de Agua")
 		world_root.add_child(skater)
 		water_skater_nodes.append(skater)
+
+	# Three shoreline frogs with distinct markings and gentle idle motion.
+	var frog_data := [
+		{"x": 6.4, "z": 6.8, "color": Color(0.35, 0.58, 0.31), "belly": Color(0.76, 0.70, 0.47), "heading": -0.7},
+		{"x": 13.1, "z": 3.6, "color": Color(0.48, 0.52, 0.28), "belly": Color(0.72, 0.68, 0.43), "heading": 2.2},
+		{"x": 11.7, "z": 7.8, "color": Color(0.30, 0.48, 0.42), "belly": Color(0.68, 0.72, 0.57), "heading": 0.4}
+	]
+	for i in range(frog_data.size()):
+		var data: Dictionary = frog_data[i]
+		var frog := Node3D.new()
+		frog.name = "PondFrog_%02d" % i
+		var skin := _material(data["color"])
+		var belly_mat := _material(data["belly"])
+		var dark := _material(data["color"].darkened(0.42))
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.22
+		body_mesh.height = 0.30
+		body.mesh = body_mesh
+		body.scale = Vector3(1.15, 0.78, 1.30)
+		body.position.y = 0.18
+		body.material_override = skin
+		frog.add_child(body)
+		var belly := MeshInstance3D.new()
+		var belly_mesh := SphereMesh.new()
+		belly_mesh.radius = 0.16
+		belly.mesh = belly_mesh
+		belly.scale = Vector3(1.0, 0.52, 1.15)
+		belly.position = Vector3(0.0, 0.095, 0.035)
+		belly.material_override = belly_mat
+		frog.add_child(belly)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.17
+		head_mesh.height = 0.22
+		head.mesh = head_mesh
+		head.name = "Head"
+		head.position = Vector3(0.0, 0.27, 0.22)
+		head.material_override = skin
+		frog.add_child(head)
+		for side in [-1.0, 1.0]:
+			var eye := MeshInstance3D.new()
+			var eye_mesh := SphereMesh.new()
+			eye_mesh.radius = 0.065
+			eye.mesh = eye_mesh
+			eye.position = Vector3(side * 0.12, 0.39, 0.31)
+			eye.material_override = belly_mat
+			frog.add_child(eye)
+			var pupil := MeshInstance3D.new()
+			var pupil_mesh := SphereMesh.new()
+			pupil_mesh.radius = 0.025
+			pupil.mesh = pupil_mesh
+			pupil.position = Vector3(side * 0.12, 0.40, 0.36)
+			pupil.material_override = dark
+			frog.add_child(pupil)
+		for leg_index in range(4):
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CapsuleMesh.new()
+			leg_mesh.radius = 0.055
+			leg_mesh.height = 0.23
+			leg.mesh = leg_mesh
+			leg.name = "Leg%d" % leg_index
+			var side := -1.0 if leg_index % 2 == 0 else 1.0
+			var front := 1.0 if leg_index < 2 else -1.0
+			leg.position = Vector3(side * 0.19, 0.10, front * 0.12)
+			leg.rotation.x = front * 0.32
+			leg.material_override = skin
+			frog.add_child(leg)
+		var fx := float(data["x"])
+		var fz := float(data["z"])
+		var home := Vector3(fx, _terrain_height(fx, fz) + 0.025, fz)
+		frog.position = home
+		frog.set_meta("home_position", home)
+		frog.set_meta("heading", float(data["heading"]))
+		frog.set_meta("motion_rate", 0.42 + float(i) * 0.10)
+		frog.set_meta("creature_id", "pond_frog_%02d" % i)
+		frog.set_meta("display_name", "Rana de la Laguna")
+		world_root.add_child(frog)
+		frog_nodes.append(frog)
+
+	# Tadpoles remain below the waterline, in a compact shallow-water group.
+	for i in range(5):
+		var tadpole := Node3D.new()
+		tadpole.name = "PondTadpole_%02d" % i
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.075
+		body_mesh.height = 0.12
+		body.mesh = body_mesh
+		body.scale = Vector3(1.0, 0.75, 1.35)
+		body.material_override = _material(Color(0.31 + float(i) * 0.025, 0.39, 0.28))
+		tadpole.add_child(body)
+		var tail := MeshInstance3D.new()
+		var tail_mesh := PrismMesh.new()
+		tail_mesh.size = Vector3(0.035, 0.035, 0.24)
+		tail.mesh = tail_mesh
+		tail.name = "Tail"
+		tail.position.z = -0.16
+		tail.material_override = _material(Color(0.39, 0.48, 0.32))
+		tadpole.add_child(tail)
+		var tx := 9.4 + float(i % 3) * 0.42
+		var tz := 4.4 + float(i / 3) * 0.48
+		var ty := _terrain_height(10.0, 5.0) + 0.08
+		var home := Vector3(tx, ty, tz)
+		tadpole.position = home
+		tadpole.set_meta("home_position", home)
+		tadpole.set_meta("swim_rate", 0.65 + float(i) * 0.08)
+		world_root.add_child(tadpole)
+		tadpole_nodes.append(tadpole)
