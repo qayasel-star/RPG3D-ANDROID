@@ -263,7 +263,7 @@ func _process(delta: float) -> void:
 	ambient_update_accumulator += delta
 	if ambient_update_accumulator < (1.0 / 30.0):
 		return
-	delta = ambient_update_accumulator
+	delta = minf(ambient_update_accumulator, 0.1)
 	ambient_update_accumulator = 0.0
 	ambient_clock += delta
 	for i in range(cloud_nodes.size()):
@@ -274,15 +274,13 @@ func _process(delta: float) -> void:
 	for i in range(firefly_nodes.size()):
 		var glow := firefly_nodes[i]
 		var phase := ambient_clock * 1.7 + float(i) * 1.91
-		glow.position.y = 0.65 + sin(phase) * 0.28
-		glow.position.x += sin(phase * 0.43) * delta * 0.12
-		glow.position.z += cos(phase * 0.37) * delta * 0.10
+		var home: Vector3 = glow.get_meta("home_position")
+		glow.position = home + Vector3(sin(phase * 0.43) * 0.12, sin(phase) * 0.28, cos(phase * 0.37) * 0.10)
 	for i in range(butterfly_nodes.size()):
 		var butterfly := butterfly_nodes[i]
 		var phase := ambient_clock * 1.25 + float(i) * 2.4
-		butterfly.position.y += sin(phase * 1.8) * delta * 0.16
-		butterfly.position.x += cos(phase) * delta * 0.24
-		butterfly.position.z += sin(phase * 0.72) * delta * 0.20
+		var home: Vector3 = butterfly.get_meta("home_position")
+		butterfly.position = home + Vector3(cos(phase) * 0.48, sin(phase * 1.8) * 0.22, sin(phase * 0.72) * 0.40)
 		butterfly.rotation.y = atan2(cos(phase), sin(phase * 0.72))
 		var wing_flap := sin(ambient_clock * 15.0 + float(i)) * 0.75
 		butterfly.get_node("LeftWing").rotation.y = wing_flap
@@ -1522,6 +1520,7 @@ func _build_sky_details() -> void:
 		orb_mat.emission_energy_multiplier = 1.8
 		orb.material_override = orb_mat
 		firefly.add_child(orb)
+		firefly.set_meta("home_position", firefly.position)
 		world_root.add_child(firefly)
 		firefly_nodes.append(firefly)
 
@@ -1551,6 +1550,7 @@ func _build_butterflies() -> void:
 			wing.scale = Vector3(1.0, 1.0, 1.35)
 			wing.material_override = _material(wing_colors[i % wing_colors.size()])
 			butterfly.add_child(wing)
+		butterfly.set_meta("home_position", butterfly.position)
 		world_root.add_child(butterfly)
 		butterfly_nodes.append(butterfly)
 
