@@ -48,6 +48,7 @@ func _ready() -> void:
 	_build_birds()
 	_build_farm_birds()
 	_build_monster_roster()
+	_build_first_creature_family()
 	_build_ambient_particles()
 	_spawn_player()
 	_build_hud()
@@ -310,6 +311,20 @@ func _process(delta: float) -> void:
 		if head:
 			head.rotation.x = sin(phase * 0.8) * 0.10
 
+	for i in range(small_creature_nodes.size()):
+		var critter := small_creature_nodes[i]
+		var phase := ambient_clock * float(critter.get_meta("motion_rate")) + float(i) * 1.7
+		critter.position.x = critter.get_meta("home_x") + sin(phase * 0.55) * float(critter.get_meta("wander"))
+		critter.position.z = critter.get_meta("home_z") + cos(phase * 0.43) * float(critter.get_meta("wander")) * 0.8
+		critter.position.y = _terrain_height(critter.position.x, critter.position.z) + max(0.0, sin(phase * 2.0)) * float(critter.get_meta("hop"))
+		critter.rotation.y = atan2(sin(phase * 0.55), cos(phase * 0.43))
+		var head := critter.get_node_or_null("Head")
+		if head:
+			head.rotation.x = sin(phase * 1.2) * 0.10
+		var ear := critter.get_node_or_null("EarLeft")
+		if ear:
+			ear.rotation.z = -0.22 + sin(phase * 1.5) * 0.12
+
 	for i in range(farm_birds.size()):
 		var chicken := farm_birds[i]
 		var phase := ambient_clock * 1.15 + float(i) * 1.9
@@ -378,6 +393,177 @@ func _process(delta: float) -> void:
 		if leaf.position.y < _terrain_height(leaf.position.x, leaf.position.z) + 0.25:
 			leaf.position = Vector3(randf_range(-18.0, 18.0), randf_range(2.5, 5.5), randf_range(-18.0, 18.0))
 
+
+
+
+var small_creature_nodes: Array[Node3D] = []
+
+func _build_first_creature_family() -> void:
+	# Four anatomically distinct forest-edge creatures; ambient-only prototypes.
+	var entries := [
+		{"id":"leaf_sprinter","name":"Saltahoja","pos":Vector2(-7.0, 11.5),"kind":0,"color":Color(0.42,0.62,0.25)},
+		{"id":"barkling","name":"Cortezudo","pos":Vector2(-19.0, 9.0),"kind":1,"color":Color(0.39,0.27,0.16)},
+		{"id":"dew_moth","name":"Polilla de Rocío","pos":Vector2(6.0, 12.0),"kind":2,"color":Color(0.54,0.76,0.78)},
+		{"id":"pebble_crab","name":"Cangrejo de Guijarros","pos":Vector2(16.0, 7.0),"kind":3,"color":Color(0.48,0.51,0.49)}
+	]
+	for i in range(entries.size()):
+		var data: Dictionary = entries[i]
+		var p: Vector2 = data["pos"]
+		var creature := _make_small_creature(int(data["kind"]), data["color"], i)
+		creature.name = str(data["id"])
+		creature.position = Vector3(p.x, _terrain_height(p.x,p.y), p.y)
+		creature.set_meta("creature_id", data["id"])
+		creature.set_meta("display_name", data["name"])
+		creature.set_meta("home_x", p.x)
+		creature.set_meta("home_z", p.y)
+		creature.set_meta("motion_rate", 0.75 + float(i) * 0.12)
+		creature.set_meta("wander", 0.30 + float(i % 2) * 0.12)
+		creature.set_meta("hop", 0.12 if int(data["kind"]) == 0 else 0.025)
+		creature.set_meta("combat_ready", false)
+		world_root.add_child(creature)
+		small_creature_nodes.append(creature)
+
+func _make_small_creature(kind: int, tint: Color, index: int) -> Node3D:
+	var root := Node3D.new()
+	var coat := _material(tint)
+	var dark := _material(tint.darkened(0.48))
+	var pale := _material(tint.lightened(0.32))
+	if kind == 0:
+		# Leaf Sprinter: oversized hindquarters and leaf-like ears.
+		var body := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.25
+		mesh.height = 0.42
+		body.mesh = mesh
+		body.position = Vector3(0,0.27,0.06)
+		body.scale = Vector3(1.0,0.9,1.3)
+		body.material_override = coat
+		root.add_child(body)
+		for side in [-1.0,1.0]:
+			var haunch := MeshInstance3D.new()
+			var hm := SphereMesh.new()
+			hm.radius = 0.17
+			haunch.mesh = hm
+			haunch.position = Vector3(side*0.18,0.20,0.27)
+			haunch.material_override = coat
+			root.add_child(haunch)
+			var ear := MeshInstance3D.new()
+			ear.name = "EarLeft" if side < 0.0 else "EarRight"
+			var em := PrismMesh.new()
+			em.size = Vector3(0.12,0.42,0.055)
+			ear.mesh = em
+			ear.position = Vector3(side*0.11,0.67,-0.16)
+			ear.rotation.z = side*0.22
+			ear.material_override = _material(Color(0.28,0.48,0.18))
+			root.add_child(ear)
+		var head := MeshInstance3D.new()
+		head.name = "Head"
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.16
+		head.mesh = head_mesh
+		head.position = Vector3(0,0.43,-0.22)
+		head.material_override = coat
+		root.add_child(head)
+	elif kind == 1:
+		# Barkling: squat trunk body, root feet and a crown shoot.
+		var trunk := MeshInstance3D.new()
+		var tm := CylinderMesh.new()
+		tm.top_radius = 0.25
+		tm.bottom_radius = 0.34
+		tm.height = 0.72
+		trunk.mesh = tm
+		trunk.position.y = 0.38
+		trunk.material_override = coat
+		root.add_child(trunk)
+		for j in range(5):
+			var rootlet := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(0.14,0.30,0.16)
+			rootlet.mesh = rm
+			var a := TAU*float(j)/5.0
+			rootlet.position = Vector3(cos(a)*0.25,0.12,sin(a)*0.25)
+			rootlet.rotation.z = cos(a)*0.45
+			rootlet.material_override = dark
+			root.add_child(rootlet)
+		var shoot := MeshInstance3D.new()
+		var sm := PrismMesh.new()
+		sm.size = Vector3(0.16,0.38,0.13)
+		shoot.mesh = sm
+		shoot.position = Vector3(0,0.87,0)
+		shoot.material_override = pale
+		root.add_child(shoot)
+		var head := MeshInstance3D.new()
+		head.name = "Head"
+		var hm := SphereMesh.new()
+		hm.radius = 0.13
+		head.mesh = hm
+		head.position = Vector3(0,0.65,-0.23)
+		head.material_override = dark
+		root.add_child(head)
+	elif kind == 2:
+		# Dew Moth: narrow body and four broad, separately animated wings.
+		var body := MeshInstance3D.new()
+		var bm := CapsuleMesh.new()
+		bm.radius = 0.07
+		bm.height = 0.48
+		body.mesh = bm
+		body.rotation.x = PI*0.5
+		body.position.y = 0.42
+		body.material_override = dark
+		root.add_child(body)
+		for side in [-1.0,1.0]:
+			var wing := MeshInstance3D.new()
+			wing.name = "WingL" if side < 0.0 else "WingR"
+			var wm := SphereMesh.new()
+			wm.radius = 0.22
+			wm.height = 0.055
+			wing.mesh = wm
+			wing.position = Vector3(side*0.20,0.48,0)
+			wing.scale = Vector3(1.0,1.0,1.35)
+			wing.material_override = coat
+			root.add_child(wing)
+			var feeler := MeshInstance3D.new()
+			var fm := CylinderMesh.new()
+			fm.top_radius = 0.008
+			fm.bottom_radius = 0.018
+			fm.height = 0.23
+			feeler.mesh = fm
+			feeler.position = Vector3(side*0.06,0.70,-0.13)
+			feeler.rotation.z = side*0.35
+			feeler.material_override = pale
+			root.add_child(feeler)
+	else:
+		# Pebble Crab: low broad shell, asymmetric claws and six walking legs.
+		var shell := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.34
+		sm.height = 0.34
+		shell.mesh = sm
+		shell.position.y = 0.30
+		shell.scale = Vector3(1.25,0.8,1.0)
+		shell.material_override = coat
+		root.add_child(shell)
+		for j in range(6):
+			var leg := MeshInstance3D.new()
+			var lm := CylinderMesh.new()
+			lm.top_radius = 0.025
+			lm.bottom_radius = 0.045
+			lm.height = 0.25
+			leg.mesh = lm
+			var side := -1.0 if j < 3 else 1.0
+			leg.position = Vector3(side*0.30,0.13,(float(j%3)-1.0)*0.19)
+			leg.rotation.z = side*0.65
+			leg.material_override = dark
+			root.add_child(leg)
+		for side in [-1.0,1.0]:
+			var claw := MeshInstance3D.new()
+			var cm := SphereMesh.new()
+			cm.radius = 0.14 if side < 0.0 else 0.20
+			claw.mesh = cm
+			claw.position = Vector3(side*0.43,0.28,-0.28)
+			claw.material_override = pale
+			root.add_child(claw)
+	return root
 
 
 func _build_ambient_particles() -> void:
