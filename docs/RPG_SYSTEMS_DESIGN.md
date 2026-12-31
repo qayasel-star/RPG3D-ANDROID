@@ -25,6 +25,15 @@ Este documento fija la dirección de diseño para que los sistemas futuros encaj
 - Los atributos previstos son salud, energía, fuerza, defensa y precisión/maestría; sus fórmulas se equilibrarán al implementar combate.
 - Las habilidades se desbloquean por nivel, hitos o requisitos de misión. No todas deben depender únicamente del nivel.
 
+## Clases jugables
+
+La selección inicial ofrece dos clases:
+
+- **Paladín:** arquetipo de primera línea con espada y escudo, énfasis en salud, defensa, golpes físicos, protección y magia sagrada/curación.
+- **Mago:** arquetipo de distancia con bastón, énfasis en energía, maestría mágica, proyectiles y control elemental de fuego, hielo y energía.
+
+Cada clase tendrá identidad visual propia: silueta, equipo, paleta, postura, animaciones de reposo y movimiento, animaciones de ataque y efectos de habilidades. Sus habilidades, estadísticas y progresión deberán equilibrarse por separado, sin bloquear la ampliación futura de clases. La selección inicial se conserva en los datos del personaje. La pantalla de elección y el registro de la clase son una primera capa visual/de datos; el combate y las diferencias funcionales se implementarán y validarán después.
+
 ## Habilidades y recursos
 - Familias visuales iniciales: físico, fuego, hielo, naturaleza, luz y energía.
 - Cada habilidad tendrá icono, color, animación de activación, trayectoria si corresponde, impacto, partículas y señal de audio.

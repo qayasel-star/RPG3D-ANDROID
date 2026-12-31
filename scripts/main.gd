@@ -40,6 +40,7 @@ func _ready() -> void:
 	_build_ambient_particles()
 	_spawn_player()
 	_build_hud()
+	_build_class_selection()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -1231,3 +1232,110 @@ func _make_status_bar(caption: String, amount: float, tint: Color) -> Control:
 func _on_joystick_changed(value: Vector2) -> void:
 	if is_instance_valid(player):
 		player.set_move_input(value)
+
+
+func _build_class_selection() -> void:
+	# Initial class-choice overlay. The selected class is stored on the player for future systems.
+	var overlay := Control.new()
+	overlay.name = "ClassSelection"
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.z_index = 100
+	add_child(overlay)
+
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.012, 0.025, 0.022, 0.90)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(shade)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(310, 330)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.045, 0.085, 0.071, 0.98)
+	panel_style.border_color = Color(0.75, 0.67, 0.40, 0.95)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(14)
+	panel_style.content_margin_left = 18
+	panel_style.content_margin_right = 18
+	panel_style.content_margin_top = 18
+	panel_style.content_margin_bottom = 18
+	panel.add_theme_stylebox_override("panel", panel_style)
+	center.add_child(panel)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	panel.add_child(stack)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "COMIENZA TU AVENTURA"
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	eyebrow.add_theme_font_size_override("font_size", 10)
+	eyebrow.add_theme_color_override("font_color", Color(0.77, 0.72, 0.53))
+	stack.add_child(eyebrow)
+
+	var heading := Label.new()
+	heading.text = "ELIGE TU CLASE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 23)
+	heading.add_theme_color_override("font_color", Color(0.97, 0.91, 0.72))
+	stack.add_child(heading)
+
+	var intro := Label.new()
+	intro.text = "Tu elección definirá tu estilo de combate."
+	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro.add_theme_font_size_override("font_size", 11)
+	intro.add_theme_color_override("font_color", Color(0.72, 0.80, 0.72))
+	stack.add_child(intro)
+
+	var paladin := Button.new()
+	paladin.custom_minimum_size = Vector2(0, 88)
+	paladin.text = "✦  PALADÍN\nEspada y escudo • Defensa • Luz"
+	paladin.add_theme_font_size_override("font_size", 15)
+	paladin.add_theme_color_override("font_color", Color(0.98, 0.88, 0.59))
+	paladin.add_theme_stylebox_override("normal", _class_button_style(Color(0.30, 0.23, 0.12)))
+	paladin.add_theme_stylebox_override("hover", _class_button_style(Color(0.42, 0.32, 0.16)))
+	paladin.add_theme_stylebox_override("pressed", _class_button_style(Color(0.22, 0.18, 0.11)))
+	stack.add_child(paladin)
+	paladin.pressed.connect(func(): _select_class("paladin", overlay))
+
+	var mage := Button.new()
+	mage.custom_minimum_size = Vector2(0, 88)
+	mage.text = "✧  MAGO\nBastón • Magia elemental • Daño"
+	mage.add_theme_font_size_override("font_size", 15)
+	mage.add_theme_color_override("font_color", Color(0.70, 0.84, 1.0))
+	mage.add_theme_stylebox_override("normal", _class_button_style(Color(0.13, 0.22, 0.39)))
+	mage.add_theme_stylebox_override("hover", _class_button_style(Color(0.18, 0.31, 0.52)))
+	mage.add_theme_stylebox_override("pressed", _class_button_style(Color(0.10, 0.17, 0.30)))
+	stack.add_child(mage)
+	mage.pressed.connect(func(): _select_class("mage", overlay))
+
+	var note := Label.new()
+	note.text = "Podrás ampliar tus habilidades al subir de nivel."
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_font_size_override("font_size", 9)
+	note.add_theme_color_override("font_color", Color(0.62, 0.70, 0.64))
+	stack.add_child(note)
+
+func _class_button_style(tint: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = tint
+	style.border_color = tint.lightened(0.38)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	return style
+
+func _select_class(class_id: String, overlay: Control) -> void:
+	if is_instance_valid(player):
+		player.set_meta("class_id", class_id)
+		player.set_meta("class_name", "Paladín" if class_id == "paladin" else "Mago")
+		player.set_meta("class_selected", true)
+	overlay.queue_free()
