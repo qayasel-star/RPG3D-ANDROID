@@ -342,22 +342,97 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "GameHUD"
 	add_child(layer)
+
+	# Region title plaque.
+	var title_panel := PanelContainer.new()
+	title_panel.position = Vector2(22, 18)
+	title_panel.custom_minimum_size = Vector2(232, 66)
+	var title_style := StyleBoxFlat.new()
+	title_style.bg_color = Color(0.035, 0.075, 0.065, 0.76)
+	title_style.border_color = Color(0.69, 0.72, 0.48, 0.65)
+	title_style.set_border_width_all(1)
+	title_style.set_corner_radius_all(9)
+	title_style.content_margin_left = 14
+	title_style.content_margin_right = 14
+	title_style.content_margin_top = 7
+	title_style.content_margin_bottom = 7
+	title_panel.add_theme_stylebox_override("panel", title_style)
+	layer.add_child(title_panel)
+	var title_stack := VBoxContainer.new()
+	title_stack.add_theme_constant_override("separation", 1)
+	title_panel.add_child(title_stack)
 	var title := Label.new()
 	title.text = "VALLE ESMERALDA"
-	title.position = Vector2(28, 22)
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.95, 0.91, 0.76))
-	title.add_theme_color_override("font_shadow_color", Color(0.05, 0.09, 0.07, 0.9))
-	title.add_theme_constant_override("shadow_offset_x", 2)
-	title.add_theme_constant_override("shadow_offset_y", 2)
-	layer.add_child(title)
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(0.96, 0.91, 0.72))
+	title_stack.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "ZONA DE EXPLORACIÓN"
-	subtitle.position = Vector2(30, 50)
-	subtitle.add_theme_font_size_override("font_size", 11)
-	subtitle.add_theme_color_override("font_color", Color(0.78, 0.86, 0.79))
-	layer.add_child(subtitle)
+	subtitle.text = "ZONA DE EXPLORACIÓN  •  NIVEL 01"
+	subtitle.add_theme_font_size_override("font_size", 9)
+	subtitle.add_theme_color_override("font_color", Color(0.66, 0.79, 0.69))
+	title_stack.add_child(subtitle)
 
+	# Compact quest objective panel.
+	var quest_panel := PanelContainer.new()
+	quest_panel.anchor_left = 1.0
+	quest_panel.anchor_right = 1.0
+	quest_panel.offset_left = -250
+	quest_panel.offset_right = -20
+	quest_panel.offset_top = 20
+	quest_panel.offset_bottom = 88
+	var quest_style := StyleBoxFlat.new()
+	quest_style.bg_color = Color(0.035, 0.075, 0.065, 0.72)
+	quest_style.border_color = Color(0.69, 0.72, 0.48, 0.48)
+	quest_style.set_border_width_all(1)
+	quest_style.set_corner_radius_all(8)
+	quest_style.content_margin_left = 12
+	quest_style.content_margin_right = 12
+	quest_style.content_margin_top = 7
+	quest_style.content_margin_bottom = 7
+	quest_panel.add_theme_stylebox_override("panel", quest_style)
+	layer.add_child(quest_panel)
+	var quest_stack := VBoxContainer.new()
+	quest_stack.add_theme_constant_override("separation", 2)
+	quest_panel.add_child(quest_stack)
+	var quest_heading := Label.new()
+	quest_heading.text = "✦  OBJETIVO"
+	quest_heading.add_theme_font_size_override("font_size", 10)
+	quest_heading.add_theme_color_override("font_color", Color(0.88, 0.77, 0.48))
+	quest_stack.add_child(quest_heading)
+	var quest_text := Label.new()
+	quest_text.text = "Explora el valle"
+	quest_text.add_theme_font_size_override("font_size", 13)
+	quest_text.add_theme_color_override("font_color", Color(0.91, 0.93, 0.84))
+	quest_stack.add_child(quest_text)
+
+	# Player status bars.
+	var status_panel := PanelContainer.new()
+	status_panel.anchor_left = 1.0
+	status_panel.anchor_top = 1.0
+	status_panel.anchor_right = 1.0
+	status_panel.anchor_bottom = 1.0
+	status_panel.offset_left = -218
+	status_panel.offset_right = -20
+	status_panel.offset_top = -105
+	status_panel.offset_bottom = -22
+	var status_style := StyleBoxFlat.new()
+	status_style.bg_color = Color(0.035, 0.075, 0.065, 0.76)
+	status_style.border_color = Color(0.69, 0.72, 0.48, 0.48)
+	status_style.set_border_width_all(1)
+	status_style.set_corner_radius_all(8)
+	status_style.content_margin_left = 12
+	status_style.content_margin_right = 12
+	status_style.content_margin_top = 8
+	status_style.content_margin_bottom = 8
+	status_panel.add_theme_stylebox_override("panel", status_style)
+	layer.add_child(status_panel)
+	var status_stack := VBoxContainer.new()
+	status_stack.add_theme_constant_override("separation", 5)
+	status_panel.add_child(status_stack)
+	status_stack.add_child(_make_status_bar("SALUD", 0.92, Color(0.72, 0.22, 0.19)))
+	status_stack.add_child(_make_status_bar("ENERGÍA", 0.78, Color(0.23, 0.58, 0.72)))
+
+	# Touch movement control.
 	var joystick := Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
 	joystick.name = "VirtualJoystick"
@@ -373,19 +448,44 @@ func _build_hud() -> void:
 	joystick.direction_changed.connect(_on_joystick_changed)
 
 	var hint := Label.new()
-	hint.text = "Explora el valle"
-	hint.anchor_left = 1.0
-	hint.anchor_right = 1.0
+	hint.text = "EXPLORA Y DESCUBRE"
+	hint.anchor_left = 0.5
+	hint.anchor_right = 0.5
 	hint.anchor_top = 1.0
 	hint.anchor_bottom = 1.0
-	hint.offset_left = -190
-	hint.offset_right = -22
-	hint.offset_top = -48
-	hint.offset_bottom = -22
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.9, 0.92, 0.82))
+	hint.offset_left = -105
+	hint.offset_right = 105
+	hint.offset_top = -36
+	hint.offset_bottom = -16
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_color_override("font_color", Color(0.87, 0.9, 0.78, 0.85))
 	layer.add_child(hint)
+
+func _make_status_bar(caption: String, amount: float, tint: Color) -> Control:
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 2)
+	var label := Label.new()
+	label.text = caption
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(0.82, 0.86, 0.78))
+	group.add_child(label)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(170, 9)
+	bar.min_value = 0.0
+	bar.max_value = 1.0
+	bar.value = amount
+	bar.show_percentage = false
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color(0.10, 0.13, 0.11, 0.95)
+	background.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background", background)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = tint
+	fill.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", fill)
+	group.add_child(bar)
+	return group
 
 func _on_joystick_changed(value: Vector2) -> void:
 	if is_instance_valid(player):
