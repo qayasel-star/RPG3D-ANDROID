@@ -54,3 +54,8 @@ Cada región nueva debe declarar:
 La escena inicial incluye una primera maqueta visual de Greenhollow: tres edificios sencillos, pozo, tablón, postes de cerca y ocho NPC de baja complejidad con rótulos de nombre. También se incorporaron manchas de terreno y elementos ambientales para sugerir pradera, humedal, lomas pedregosas, bosque y claro de hongos. Estos elementos no constituyen todavía un sistema completo de biomas ni asentamientos interactivos.
 
 No están implementadas ciudades completas, interiores, caminos urbanos, navegación de NPC, horarios, diálogos, comercio, servicios, misiones conectadas, cambio dinámico de bioma ni streaming de regiones. Las ubicaciones adicionales de este atlas son diseño para futuras ampliaciones.
+
+### Vida cotidiana de Greenhollow
+- Se añadió un pequeño grupo de cinco gallinas de corral, con variaciones de plumaje y animaciones ambientales de picoteo, giro y movimiento suave.
+- La bandada usa mallas simples y animación procedural ligera para mantener bajo el coste de renderizado en Android.
+- Son fauna ambiental decorativa: no tienen todavía interacción, alimentación, reproducción, drops ni sistema de crianza.
