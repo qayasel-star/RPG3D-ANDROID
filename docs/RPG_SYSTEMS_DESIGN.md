@@ -123,6 +123,13 @@ El inventario será una colección de datos independiente de la interfaz, con ID
 - Interfaz táctil con botones grandes, información breve y panel de detalle; compatible con pantallas estrechas.
 - Presupuesto Android: reutilizar mallas/materiales, agrupar decoraciones estáticas, limitar partículas y luces, y activar efectos solo cerca del jugador.
 
+
+### Prototipo visual de recursos del Valle Esmeralda
+- Se incorporaron ocho agrupaciones de recursos distribuidas por el valle: dos nodos de cristal, dos vetas minerales, dos grupos de hierbas y dos conjuntos de hongos.
+- Cada familia tiene silueta, materiales y color propios; los cristales incluyen núcleo emisivo pulsante y giro ambiental muy lento.
+- Los nodos guardan metadatos de tipo y cantidad de muestra para facilitar su futura conexión al sistema de recolección.
+- **Estado:** son elementos visuales de escenario. Todavía no tienen interacción, herramientas requeridas, agotamiento, reaparición ni entrega real al inventario.
+
 ## Estado de implementación — inventario y recolección
 
 Se ha añadido una maqueta visual del inventario con botón «MOCHILA», tecla B, categorías, 12 espacios de ejemplo y contador ilustrativo de capacidad 08/30. Los objetos y cantidades son muestras estáticas. No existe todavía almacenamiento real, equipamiento, consumo, fabricación, nodos interactivos, recolección ni reaparición. La especificación anterior define el comportamiento que deberá implementarse y probarse posteriormente.
