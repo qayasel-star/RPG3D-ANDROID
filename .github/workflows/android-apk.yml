@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/android-apk.yml"
       - "export_presets.cfg"
+      - "project.godot"
   workflow_dispatch:
 
 # Never run two Android builds for this project at the same time.
@@ -33,7 +34,7 @@ jobs:
           apt-get install -y curl unzip
           export ANDROID_HOME=/usr/lib/android-sdk
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          sdkmanager --sdk_root=/usr/lib/android-sdk "platform-tools" "build-tools;34.0.0" "platforms;android-34" "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable" "$HOME/.config/godot" "$RUNNER_TEMP/godot-templates"
           curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o "$RUNNER_TEMP/godot-templates/templates.tpz"
           unzip -q "$RUNNER_TEMP/godot-templates/templates.tpz" -d "$RUNNER_TEMP/godot-templates/unpacked"
