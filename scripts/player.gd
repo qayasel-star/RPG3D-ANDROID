@@ -61,6 +61,9 @@ func _process(delta: float) -> void:
 	$Visual/LeftArm.rotation.z = lerp(-0.22, -0.12, speed_ratio)
 	$Visual/RightArm.rotation.z = lerp(0.22, 0.12, speed_ratio)
 	$Visual/Body.position.y = 0.93 + (abs(swing) * 0.045 * speed_ratio) + idle_breath * 0.012
+	$Visual/Body.rotation.z = -sign(velocity.x) * min(speed_ratio * 0.055, 0.055) if moving else sin(animation_clock * 0.7) * 0.008
+	$Visual.rotation.z = lerp($Visual.rotation.z, -swing * 0.035 * speed_ratio, delta * 5.0)
+	$Visual.rotation.x = lerp($Visual.rotation.x, -speed_ratio * 0.025, delta * 4.0)
 	$Visual/Head.position.y = 1.75 + (abs(swing) * 0.025 * speed_ratio) + idle_breath * 0.008
 	$Visual/Backpack.rotation.x = sin(gait_phase - 0.35) * 0.055 * speed_ratio
 	$Visual/Cape.rotation.x = 0.10 + sin(animation_clock * 3.2 + gait_phase) * (0.07 + speed_ratio * 0.11)

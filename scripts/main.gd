@@ -14,6 +14,8 @@ var butterfly_nodes: Array[Node3D] = []
 var wildlife_nodes: Array[Node3D] = []
 var rabbit_nodes: Array[Node3D] = []
 var bird_nodes: Array[Node3D] = []
+var ambient_motes: Array[Node3D] = []
+var falling_leaves: Array[Node3D] = []
 var ambient_clock := 0.0
 
 func _ready() -> void:
@@ -33,6 +35,7 @@ func _ready() -> void:
 	_build_wildlife()
 	_build_rabbits()
 	_build_birds()
+	_build_ambient_particles()
 	_spawn_player()
 	_build_hud()
 
@@ -265,6 +268,64 @@ func _process(delta: float) -> void:
 		bird.get_node("WingLeft").rotation.z = flap
 		bird.get_node("WingRight").rotation.z = -flap
 
+
+	for i in range(ambient_motes.size()):
+		var mote := ambient_motes[i]
+		var phase := ambient_clock * (0.55 + float(i % 4) * 0.12) + float(i) * 1.73
+		mote.position.y = mote.get_meta("base_y") + sin(phase) * 0.32
+		mote.position.x += cos(phase * 0.7) * delta * 0.10
+		mote.position.z += sin(phase * 0.53) * delta * 0.08
+		mote.rotation.y += delta * 0.35
+
+	for i in range(falling_leaves.size()):
+		var leaf := falling_leaves[i]
+		var phase := ambient_clock * 1.1 + float(i) * 2.2
+		leaf.position.y -= delta * (0.10 + float(i % 3) * 0.035)
+		leaf.position.x += sin(phase) * delta * 0.20
+		leaf.position.z += cos(phase * 0.8) * delta * 0.15
+		leaf.rotation.x += delta * 0.8
+		leaf.rotation.z = sin(phase) * 0.45
+		if leaf.position.y < _terrain_height(leaf.position.x, leaf.position.z) + 0.25:
+			leaf.position = Vector3(randf_range(-18.0, 18.0), randf_range(2.5, 5.5), randf_range(-18.0, 18.0))
+
+
+
+func _build_ambient_particles() -> void:
+	# Soft floating pollen and drifting leaves add depth without heavy particle simulation.
+	var mote_mat := StandardMaterial3D.new()
+	mote_mat.albedo_color = Color(0.94, 0.82, 0.48, 0.72)
+	mote_mat.emission_enabled = true
+	mote_mat.emission = Color(0.72, 0.55, 0.25)
+	mote_mat.emission_energy_multiplier = 0.45
+	mote_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in range(18):
+		var mote := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = randf_range(0.018, 0.035)
+		mesh.height = mesh.radius * 2.0
+		mesh.radial_segments = 6
+		mesh.rings = 3
+		mote.mesh = mesh
+		mote.material_override = mote_mat
+		mote.position = Vector3(randf_range(-19.0, 19.0), randf_range(0.5, 3.2), randf_range(-19.0, 19.0))
+		mote.set_meta("base_y", mote.position.y)
+		world_root.add_child(mote)
+		ambient_motes.append(mote)
+
+	var leaf_colors := [Color(0.52, 0.35, 0.16), Color(0.68, 0.48, 0.20), Color(0.37, 0.43, 0.20)]
+	for i in range(9):
+		var leaf := MeshInstance3D.new()
+		var leaf_mesh := SphereMesh.new()
+		leaf_mesh.radius = 0.12
+		leaf_mesh.height = 0.035
+		leaf_mesh.radial_segments = 7
+		leaf_mesh.rings = 3
+		leaf.mesh = leaf_mesh
+		leaf.scale = Vector3(1.0, 0.35, 1.8)
+		leaf.material_override = _material(leaf_colors[i % leaf_colors.size()])
+		leaf.position = Vector3(randf_range(-18.0, 18.0), randf_range(2.5, 5.5), randf_range(-18.0, 18.0))
+		world_root.add_child(leaf)
+		falling_leaves.append(leaf)
 
 func _build_wildlife() -> void:
 	# Small stylized deer make the clearing feel inhabited; movement is ambient only.
