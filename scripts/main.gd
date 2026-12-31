@@ -62,6 +62,19 @@ func _ready() -> void:
 	_spawn_player()
 	_build_hud()
 	_build_class_selection()
+	call_deferred("_audit_mesh_instances")
+
+func _audit_mesh_instances() -> void:
+	var pending: Array[Node] = [get_tree().root]
+	var missing_meshes := 0
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D and (current as MeshInstance3D).mesh == null:
+			missing_meshes += 1
+			push_warning("MeshInstance3D without mesh: %s" % current.get_path())
+		for child in current.get_children():
+			pending.append(child)
+	print("MESH_AUDIT missing=%d" % missing_meshes)
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
