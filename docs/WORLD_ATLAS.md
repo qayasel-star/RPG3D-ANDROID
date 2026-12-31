@@ -59,3 +59,15 @@ No están implementadas ciudades completas, interiores, caminos urbanos, navegac
 - Se añadió un pequeño grupo de cinco gallinas de corral, con variaciones de plumaje y animaciones ambientales de picoteo, giro y movimiento suave.
 - La bandada usa mallas simples y animación procedural ligera para mantener bajo el coste de renderizado en Android.
 - Son fauna ambiental decorativa: no tienen todavía interacción, alimentación, reproducción, drops ni sistema de crianza.
+
+
+## Catálogo inicial de criaturas del Valle Esmeralda
+La primera muestra visual incorpora seis criaturas fantásticas con siluetas, materiales y hábitats diferenciados:
+- **Musguito** — pequeño ser vegetal de pradera y bosque.
+- **Escarabajo Brasa** — insecto acorazado de tonos cálidos, asociado a lomas pedregosas.
+- **Lobo del Ocaso** — depredador de pelaje gris, propio de los límites del bosque.
+- **Luz de Cristal** — entidad flotante luminosa vinculada a zonas de energía mineral.
+- **Hongo Errante** — criatura fúngica de claros húmedos y sombríos.
+- **Sapo Espinaviva** — anfibio robusto con protuberancias defensivas, asociado a humedales y lomas.
+
+Los seis prototipos tienen movimiento ambiental ligero y posiciones de referencia. Por ahora son modelos visuales: no tienen IA de combate, navegación, daño, botín, niveles ni comportamiento de grupo. El catálogo se plantea como base ampliable con variantes por región, edad/tamaño, rareza y afinidades elementales, sin repetir simplemente el mismo modelo con otro color.
