@@ -1,0 +1,56 @@
+# Atlas del mundo — RPG3D-ANDROID
+
+## Principios de mundo
+El mundo se ampliará desde el Valle Esmeralda mediante regiones conectadas, asentamientos con identidad propia y biomas que cambian gradualmente. La primera entrega debe ser compacta y funcionar sin conexión; las ciudades y regiones futuras se incorporarán como contenido modular sin exigir que estén todas instaladas desde el inicio.
+
+## Zona inicial: Valle Esmeralda
+### Biomas y subzonas
+- **Pradera Esmeralda:** zona de inicio, terreno ondulado, flores, hierbas y claros para explorar.
+- **Bosque del Robledal:** arbolado más denso, arbustos, helechos, fauna y recursos vegetales.
+- **Laguna de los Ecos:** humedal alrededor del agua, juncos, piedras húmedas y señales antiguas.
+- **Lomas Pedregosas:** afloramientos, rocas y vetas minerales; transición hacia terrenos más altos.
+- **Claro de Hongos:** rincón umbrío con hongos, troncos caídos y vegetación de sotobosque.
+
+Las subzonas se distinguen por paleta de suelo, densidad y silueta de vegetación, recursos, fauna y puntos de interés. Evitar fronteras artificiales duras: los biomas deben mezclarse mediante franjas de transición.
+
+### Aldea Greenhollow
+Pequeño asentamiento de inicio junto a la pradera, con tres casas, pozo, tablón de avisos y residentes. Es un punto de orientación y descanso narrativo, no una ciudad completa.
+
+NPC visuales de la primera aldea:
+- **Maela — Guardiana del valle:** introduce el misterio y protege a los habitantes.
+- **Taren — Cartógrafo:** registra rutas, ruinas y anomalías.
+- **Iria — Aprendiz de herborista:** estudia plantas, hongos y cambios provocados por la Quietud.
+- **Eldo — Artesano:** futuro punto de acceso a reparaciones y fabricación.
+- **Nima — Vecina:** aporta vida cotidiana y encargos locales.
+
+En esta capa los NPC son modelos visuales con nombre, rol e ID estable. Aún no tienen navegación, rutinas, diálogos, comercio, misiones ni interacción funcional.
+
+## Red de asentamientos a desarrollar
+Las siguientes ubicaciones son objetivos de diseño y no se consideran implementadas:
+- **Greenhollow:** aldea inicial, casas dispersas y servicios básicos que se desbloquearán por etapas.
+- **Villa de las Campanas:** asentamiento rural del siguiente capítulo, con plaza, campanario, granero y conflicto ligado a la Quietud.
+- **Puerto de Velas Grises:** ciudad portuaria con muelles, mercado, astillero, taberna, almacenes y acceso a rutas marítimas.
+- **Bastión de Alba:** ciudad fortificada de montaña, con murallas, talleres, cuartel y santuario.
+- **Ciudadela de Ceniza:** gran núcleo minero e industrial de una expansión posterior, con distritos y zonas subterráneas.
+
+Una ciudad grande debe dividirse en distritos y sectores cargados de forma progresiva. Las aldeas deben ser compactas y legibles, con edificios funcionales y NPC relacionados con su economía y cultura.
+
+## Catálogo y arquitectura de NPC
+Cada NPC tendrá un ID estable, nombre, rol, región, facción opcional, perfil visual, agenda, diálogos, misiones, servicios y estado narrativo. Separar datos y presentación para que el número de personajes pueda crecer sin reescribir la escena principal.
+
+Roles previstos: guardianes, cartógrafos, comerciantes, artesanos, herboristas, agricultores, pescadores, mineros, exploradores, viajeros, sanadores, instructores, guardias y personajes de historia. Evitar que todos los habitantes compartan la misma silueta, ropa o paleta.
+
+## Reglas de construcción de regiones
+Cada región nueva debe declarar:
+1. ID de región, nombre, bioma principal y nivel recomendado.
+2. Accesos, límites y conexiones con regiones vecinas.
+3. Asentamientos, distritos, puntos de interés y mazmorras.
+4. NPC, criaturas, recursos y actividades locales.
+5. Misiones, recompensas y cambios persistentes.
+6. Perfil visual, audio, iluminación y presupuesto de rendimiento móvil.
+7. Dependencias y paquete de contenido requerido.
+
+## Estado de implementación
+La escena inicial incluye una primera maqueta visual de Greenhollow: tres edificios sencillos, pozo, tablón, postes de cerca y cinco NPC de baja complejidad con rótulos de nombre. También se incorporaron manchas de terreno y elementos ambientales para sugerir pradera, humedal, lomas pedregosas, bosque y claro de hongos. Estos elementos no constituyen todavía un sistema completo de biomas ni asentamientos interactivos.
+
+No están implementadas ciudades completas, interiores, caminos urbanos, navegación de NPC, horarios, diálogos, comercio, servicios, misiones conectadas, cambio dinámico de bioma ni streaming de regiones. Las ubicaciones adicionales de este atlas son diseño para futuras ampliaciones.
