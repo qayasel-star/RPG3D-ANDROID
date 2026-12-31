@@ -1134,22 +1134,43 @@ func _build_hud() -> void:
 	skill_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	skill_row.add_theme_constant_override("separation", 5)
 	skill_stack.add_child(skill_row)
-	for skill_name in ["I", "II", "III", "IV"]:
+	var skill_names := ["Golpe", "Llama", "Escudo", "Curación"]
+	var skill_runes := ["✦", "◆", "⬟", "+"]
+	var skill_keys := ["I", "II", "III", "IV"]
+	var skill_colors := [
+		Color(0.91, 0.78, 0.48),
+		Color(0.96, 0.43, 0.20),
+		Color(0.38, 0.70, 0.91),
+		Color(0.48, 0.84, 0.61)
+	]
+	for i in range(skill_names.size()):
 		var skill_slot := PanelContainer.new()
-		skill_slot.custom_minimum_size = Vector2(37, 29)
+		skill_slot.custom_minimum_size = Vector2(39, 34)
+		skill_slot.tooltip_text = skill_names[i] + " • espacio reservado"
 		var slot_style := StyleBoxFlat.new()
-		slot_style.bg_color = Color(0.13, 0.19, 0.15, 0.96)
-		slot_style.border_color = Color(0.72, 0.68, 0.46, 0.68)
+		slot_style.bg_color = Color(0.10, 0.15, 0.13, 0.98)
+		slot_style.border_color = skill_colors[i].darkened(0.12)
 		slot_style.set_border_width_all(1)
-		slot_style.set_corner_radius_all(5)
+		slot_style.set_corner_radius_all(6)
+		slot_style.shadow_color = Color(0.0, 0.0, 0.0, 0.22)
+		slot_style.shadow_size = 2
 		skill_slot.add_theme_stylebox_override("panel", slot_style)
-		var slot_label := Label.new()
-		slot_label.text = skill_name
-		slot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slot_label.add_theme_font_size_override("font_size", 11)
-		slot_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.68))
-		skill_slot.add_child(slot_label)
+		var slot_stack := VBoxContainer.new()
+		slot_stack.add_theme_constant_override("separation", 0)
+		skill_slot.add_child(slot_stack)
+		var rune_label := Label.new()
+		rune_label.text = skill_runes[i]
+		rune_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rune_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		rune_label.add_theme_font_size_override("font_size", 15)
+		rune_label.add_theme_color_override("font_color", skill_colors[i])
+		slot_stack.add_child(rune_label)
+		var key_label := Label.new()
+		key_label.text = skill_keys[i]
+		key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		key_label.add_theme_font_size_override("font_size", 7)
+		key_label.add_theme_color_override("font_color", Color(0.75, 0.79, 0.70))
+		slot_stack.add_child(key_label)
 		skill_row.add_child(skill_slot)
 
 	# Touch movement control.
