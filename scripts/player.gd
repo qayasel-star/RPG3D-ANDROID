@@ -9,6 +9,7 @@ var move_input := Vector2.ZERO
 var animation_clock := 0.0
 var gait_phase := 0.0
 var gait_blend := 0.0
+var selected_class := ""
 
 func _physics_process(delta: float) -> void:
 	var input_dir := move_input
@@ -78,6 +79,139 @@ func _process(delta: float) -> void:
 	$Visual/RightGlove.rotation.x = -sin(gait_phase + 0.4) * 0.12 * speed_ratio
 	$Visual/LeftLeg.rotation.z = lerp($Visual/LeftLeg.rotation.z, sin(animation_clock * 1.3) * 0.008, delta * 4.0)
 	$Visual/RightLeg.rotation.z = lerp($Visual/RightLeg.rotation.z, -sin(animation_clock * 1.3) * 0.008, delta * 4.0)
+	var weapon := $Visual.get_node_or_null("ClassWeapon")
+	if weapon:
+		weapon.rotation.x = sin(gait_phase) * 0.10 * speed_ratio + sin(animation_clock * 1.4) * 0.025
+		weapon.rotation.z = sin(gait_phase * 0.5) * 0.035 * speed_ratio
 
 func set_move_input(value: Vector2) -> void:
 	move_input = value
+
+
+func apply_class_visual(class_id: String) -> void:
+	selected_class = class_id
+	var visual := $Visual
+	var old_gear := visual.get_node_or_null("ClassGear")
+	if old_gear:
+		old_gear.queue_free()
+	var gear := Node3D.new()
+	gear.name = "ClassGear"
+	visual.add_child(gear)
+
+	var cloth := StandardMaterial3D.new()
+	cloth.roughness = 0.86
+	var metal := StandardMaterial3D.new()
+	metal.metallic = 0.62
+	metal.roughness = 0.38
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.emission_enabled = true
+	glow.emission_energy_multiplier = 1.15
+
+	if class_id == "paladin":
+		cloth.albedo_color = Color(0.18, 0.28, 0.34)
+		metal.albedo_color = Color(0.72, 0.68, 0.52)
+		glow.albedo_color = Color(0.95, 0.78, 0.35)
+		glow.emission = Color(0.95, 0.62, 0.18)
+		$Visual/Cape.material_override = cloth
+		$Visual/LeftShoulder.material_override = metal
+		$Visual/RightShoulder.material_override = metal
+		var chest := MeshInstance3D.new()
+		chest.name = "PaladinBreastplate"
+		var chest_mesh := SphereMesh.new()
+		chest_mesh.radius = 0.39
+		chest_mesh.height = 0.72
+		chest.mesh = chest_mesh
+		chest.scale = Vector3(1.0, 1.0, 0.48)
+		chest.position = Vector3(0, 0.98, -0.19)
+		chest.material_override = metal
+		gear.add_child(chest)
+		var emblem := MeshInstance3D.new()
+		emblem.name = "SunEmblem"
+		var emblem_mesh := SphereMesh.new()
+		emblem_mesh.radius = 0.105
+		emblem_mesh.height = 0.08
+		emblem.mesh = emblem_mesh
+		emblem.position = Vector3(0, 1.05, -0.405)
+		emblem.material_override = glow
+		gear.add_child(emblem)
+		var shield := MeshInstance3D.new()
+		shield.name = "ClassShield"
+		var shield_mesh := BoxMesh.new()
+		shield_mesh.size = Vector3(0.48, 0.62, 0.12)
+		shield.mesh = shield_mesh
+		shield.position = Vector3(-0.62, 0.92, -0.12)
+		shield.rotation = Vector3(0.08, 0.0, 0.12)
+		shield.material_override = metal
+		gear.add_child(shield)
+		var shield_core := MeshInstance3D.new()
+		var core_mesh := SphereMesh.new()
+		core_mesh.radius = 0.12
+		core_mesh.height = 0.08
+		shield_core.mesh = core_mesh
+		shield_core.position = Vector3(-0.62, 0.93, -0.19)
+		shield_core.material_override = glow
+		gear.add_child(shield_core)
+		var sword := MeshInstance3D.new()
+		sword.name = "ClassWeapon"
+		var blade := BoxMesh.new()
+		blade.size = Vector3(0.10, 0.78, 0.045)
+		sword.mesh = blade
+		sword.position = Vector3(0.61, 1.0, -0.12)
+		sword.rotation.z = -0.18
+		sword.material_override = metal
+		gear.add_child(sword)
+		var hilt := MeshInstance3D.new()
+		var hilt_mesh := BoxMesh.new()
+		hilt_mesh.size = Vector3(0.28, 0.09, 0.09)
+		hilt.mesh = hilt_mesh
+		hilt.position = Vector3(0.61, 0.62, -0.12)
+		hilt.material_override = glow
+		gear.add_child(hilt)
+	else:
+		cloth.albedo_color = Color(0.22, 0.19, 0.39)
+		metal.albedo_color = Color(0.35, 0.52, 0.72)
+		glow.albedo_color = Color(0.42, 0.78, 1.0)
+		glow.emission = Color(0.18, 0.55, 1.0)
+		$Visual/Cape.material_override = cloth
+		$Visual/LeftShoulder.material_override = metal
+		$Visual/RightShoulder.material_override = metal
+		var mantle := MeshInstance3D.new()
+		mantle.name = "ArcaneMantle"
+		var mantle_mesh := SphereMesh.new()
+		mantle_mesh.radius = 0.39
+		mantle_mesh.height = 0.48
+		mantle.mesh = mantle_mesh
+		mantle.scale = Vector3(1.0, 0.72, 0.56)
+		mantle.position = Vector3(0, 1.38, 0.02)
+		mantle.material_override = cloth
+		gear.add_child(mantle)
+		var staff := Node3D.new()
+		staff.name = "ClassWeapon"
+		staff.position = Vector3(0.62, 0.94, 0.02)
+		gear.add_child(staff)
+		var shaft := MeshInstance3D.new()
+		var shaft_mesh := CylinderMesh.new()
+		shaft_mesh.top_radius = 0.035
+		shaft_mesh.bottom_radius = 0.055
+		shaft_mesh.height = 1.55
+		shaft.mesh = shaft_mesh
+		shaft.material_override = cloth
+		staff.add_child(shaft)
+		var crystal := MeshInstance3D.new()
+		var crystal_mesh := SphereMesh.new()
+		crystal_mesh.radius = 0.15
+		crystal_mesh.height = 0.32
+		crystal.mesh = crystal_mesh
+		crystal.position.y = 0.82
+		crystal.material_override = glow
+		staff.add_child(crystal)
+		var ring := MeshInstance3D.new()
+		var ring_mesh := TorusMesh.new()
+		ring_mesh.inner_radius = 0.13
+		ring_mesh.outer_radius = 0.18
+		ring.mesh = ring_mesh
+		ring.position.y = 0.82
+		ring.rotation.x = PI * 0.5
+		ring.material_override = metal
+		staff.add_child(ring)

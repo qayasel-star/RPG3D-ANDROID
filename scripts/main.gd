@@ -1338,4 +1338,5 @@ func _select_class(class_id: String, overlay: Control) -> void:
 		player.set_meta("class_id", class_id)
 		player.set_meta("class_name", "Paladín" if class_id == "paladin" else "Mago")
 		player.set_meta("class_selected", true)
+		player.apply_class_visual(class_id)
 	overlay.queue_free()
