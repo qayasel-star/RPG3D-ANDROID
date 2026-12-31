@@ -1,0 +1,50 @@
+# Diseño de jugabilidad y progresión — RPG3D-ANDROID
+
+Este documento fija la dirección de diseño para que los sistemas futuros encajen con el mundo, la interfaz y los recursos visuales existentes. No declara implementadas mecánicas que todavía son solo diseño.
+
+## Bucle principal de juego
+1. Explorar el valle y descubrir puntos de interés.
+2. Hablar con NPC y aceptar objetivos.
+3. Completar tareas de exploración, combate, recolección o descubrimiento.
+4. Recibir experiencia, monedas y objetos.
+5. Subir de nivel, mejorar atributos y desbloquear habilidades.
+6. Prepararse para retos y zonas de mayor dificultad.
+
+## Misiones
+- **Principales:** progresan la historia y desbloquean nuevas zonas.
+- **Secundarias:** amplían personajes, lugares y trasfondo.
+- **Encargos:** objetivos repetibles de combate, recolección o entrega, con límites y recompensas equilibradas.
+- Cada misión tendrá ID estable, NPC emisor, requisitos, objetivos por etapas, estado, marcadores, recompensa y condiciones de desbloqueo.
+- Estados previstos: bloqueada, disponible, aceptada, en progreso, completada y reclamada.
+- Evitar objetivos ambiguos: mostrar progreso y una indicación clara del siguiente paso.
+
+## Experiencia y niveles
+- La experiencia se obtiene de misiones, descubrimiento, exploración y derrotar enemigos.
+- Cada nivel concede progreso medible y puede otorgar puntos de atributo o recompensas en hitos.
+- La curva de experiencia debe crecer gradualmente, con límites contra la repetición abusiva de actividades.
+- Los atributos previstos son salud, energía, fuerza, defensa y precisión/maestría; sus fórmulas se equilibrarán al implementar combate.
+- Las habilidades se desbloquean por nivel, hitos o requisitos de misión. No todas deben depender únicamente del nivel.
+
+## Habilidades y recursos
+- Familias visuales iniciales: físico, fuego, hielo, naturaleza, luz y energía.
+- Cada habilidad tendrá icono, color, animación de activación, trayectoria si corresponde, impacto, partículas y señal de audio.
+- Los efectos deben ser legibles en pantallas pequeñas y distinguir aliados, enemigos, daño, curación y estados.
+- Presupuestar variantes de calidad y limitar partículas, luces dinámicas y transparencias para Android.
+
+## Interfaz
+- HUD: salud, energía, nivel, experiencia, objetivo activo y cuatro accesos rápidos iniciales.
+- Diario: misiones principales/secundarias, descripción, etapas y recompensas.
+- Personaje: atributos, puntos disponibles y resumen del equipo.
+- Habilidades: árbol por familias, requisitos, coste y descripción.
+- Inventario: categorías, rareza, cantidad, comparación y espacio para recursos.
+- Los paneles deben escalar a distintas relaciones de pantalla y mantener controles táctiles cómodos.
+
+## Reglas de arquitectura
+- Separar datos de misiones, tablas de experiencia, habilidades, recompensas y presentación.
+- Usar IDs estables para misiones, habilidades, objetos y NPC.
+- Preparar guardado local de progreso y estados de misión.
+- Mantener el contenido ampliable por zonas sin rehacer los sistemas base.
+- Implementar y balancear las mecánicas después de cerrar la fase visual; validar en Godot antes de considerar cualquier sistema terminado.
+
+## Estado de esta entrega
+Se añade al HUD una placa visual de nivel/experiencia y cuatro espacios reservados para habilidades. Son elementos de presentación con valores ilustrativos; todavía no conceden experiencia, suben niveles ni activan habilidades.

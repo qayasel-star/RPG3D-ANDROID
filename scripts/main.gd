@@ -1054,6 +1054,104 @@ func _build_hud() -> void:
 	status_stack.add_child(_make_status_bar("SALUD", 0.92, Color(0.72, 0.22, 0.19)))
 	status_stack.add_child(_make_status_bar("ENERGÍA", 0.78, Color(0.23, 0.58, 0.72)))
 
+	# Compact progression plaque: level and experience are visual placeholders for the later RPG system.
+	var progression_panel := PanelContainer.new()
+	progression_panel.anchor_left = 0.5
+	progression_panel.anchor_right = 0.5
+	progression_panel.anchor_top = 1.0
+	progression_panel.anchor_bottom = 1.0
+	progression_panel.offset_left = -116
+	progression_panel.offset_right = 116
+	progression_panel.offset_top = -91
+	progression_panel.offset_bottom = -48
+	var progression_style := StyleBoxFlat.new()
+	progression_style.bg_color = Color(0.035, 0.075, 0.065, 0.78)
+	progression_style.border_color = Color(0.69, 0.72, 0.48, 0.52)
+	progression_style.set_border_width_all(1)
+	progression_style.set_corner_radius_all(7)
+	progression_style.content_margin_left = 10
+	progression_style.content_margin_right = 10
+	progression_style.content_margin_top = 5
+	progression_style.content_margin_bottom = 5
+	progression_panel.add_theme_stylebox_override("panel", progression_style)
+	layer.add_child(progression_panel)
+	var progression_stack := VBoxContainer.new()
+	progression_stack.add_theme_constant_override("separation", 2)
+	progression_panel.add_child(progression_stack)
+	var progression_heading := Label.new()
+	progression_heading.text = "NIVEL 01   •   EXPERIENCIA"
+	progression_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progression_heading.add_theme_font_size_override("font_size", 9)
+	progression_heading.add_theme_color_override("font_color", Color(0.94, 0.85, 0.61))
+	progression_stack.add_child(progression_heading)
+	var experience_bar := ProgressBar.new()
+	experience_bar.custom_minimum_size = Vector2(190, 7)
+	experience_bar.min_value = 0.0
+	experience_bar.max_value = 100.0
+	experience_bar.value = 24.0
+	experience_bar.show_percentage = false
+	var experience_bg := StyleBoxFlat.new()
+	experience_bg.bg_color = Color(0.10, 0.13, 0.11, 0.95)
+	experience_bg.set_corner_radius_all(3)
+	experience_bar.add_theme_stylebox_override("background", experience_bg)
+	var experience_fill := StyleBoxFlat.new()
+	experience_fill.bg_color = Color(0.76, 0.61, 0.28)
+	experience_fill.set_corner_radius_all(3)
+	experience_bar.add_theme_stylebox_override("fill", experience_fill)
+	progression_stack.add_child(experience_bar)
+
+	# Four reserved skill slots establish the future combat-control layout.
+	var skill_panel := PanelContainer.new()
+	skill_panel.anchor_left = 1.0
+	skill_panel.anchor_top = 1.0
+	skill_panel.anchor_right = 1.0
+	skill_panel.anchor_bottom = 1.0
+	skill_panel.offset_left = -218
+	skill_panel.offset_right = -20
+	skill_panel.offset_top = -169
+	skill_panel.offset_bottom = -113
+	var skill_style := StyleBoxFlat.new()
+	skill_style.bg_color = Color(0.035, 0.075, 0.065, 0.72)
+	skill_style.border_color = Color(0.69, 0.72, 0.48, 0.45)
+	skill_style.set_border_width_all(1)
+	skill_style.set_corner_radius_all(8)
+	skill_style.content_margin_left = 6
+	skill_style.content_margin_right = 6
+	skill_style.content_margin_top = 5
+	skill_style.content_margin_bottom = 5
+	skill_panel.add_theme_stylebox_override("panel", skill_style)
+	layer.add_child(skill_panel)
+	var skill_stack := VBoxContainer.new()
+	skill_stack.add_theme_constant_override("separation", 2)
+	skill_panel.add_child(skill_stack)
+	var skill_heading := Label.new()
+	skill_heading.text = "HABILIDADES"
+	skill_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	skill_heading.add_theme_font_size_override("font_size", 8)
+	skill_heading.add_theme_color_override("font_color", Color(0.88, 0.77, 0.48))
+	skill_stack.add_child(skill_heading)
+	var skill_row := HBoxContainer.new()
+	skill_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	skill_row.add_theme_constant_override("separation", 5)
+	skill_stack.add_child(skill_row)
+	for skill_name in ["I", "II", "III", "IV"]:
+		var skill_slot := PanelContainer.new()
+		skill_slot.custom_minimum_size = Vector2(37, 29)
+		var slot_style := StyleBoxFlat.new()
+		slot_style.bg_color = Color(0.13, 0.19, 0.15, 0.96)
+		slot_style.border_color = Color(0.72, 0.68, 0.46, 0.68)
+		slot_style.set_border_width_all(1)
+		slot_style.set_corner_radius_all(5)
+		skill_slot.add_theme_stylebox_override("panel", slot_style)
+		var slot_label := Label.new()
+		slot_label.text = skill_name
+		slot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		slot_label.add_theme_font_size_override("font_size", 11)
+		slot_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.68))
+		skill_slot.add_child(slot_label)
+		skill_row.add_child(skill_slot)
+
 	# Touch movement control.
 	var joystick := Control.new()
 	joystick.set_script(JOYSTICK_SCRIPT)
