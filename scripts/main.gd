@@ -441,7 +441,7 @@ func _process(delta: float) -> void:
 		var frog := frog_nodes[i]
 		var phase := ambient_clock * float(frog.get_meta("motion_rate")) + float(i) * 2.4
 		var home: Vector3 = frog.get_meta("home_position")
-		var crouch := max(0.0, sin(phase * 1.35))
+		var crouch: float = maxf(0.0, sin(phase * 1.35))
 		frog.position = home + Vector3(sin(phase * 0.28) * 0.20, crouch * 0.035, cos(phase * 0.24) * 0.16)
 		frog.rotation.y = float(frog.get_meta("heading")) + sin(phase * 0.28) * 0.18
 		var head: Node3D = frog.get_node_or_null("Head")
