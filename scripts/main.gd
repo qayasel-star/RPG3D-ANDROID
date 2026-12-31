@@ -19,6 +19,7 @@ var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
+var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
 var journal_panel: Control
 var inventory_panel: Control
@@ -38,6 +39,8 @@ func _ready() -> void:
 	_build_sky_details()
 	_build_butterflies()
 	_build_landmarks()
+	_build_biome_regions()
+	_build_greenhollow_hamlet()
 	_build_wildlife()
 	_build_rabbits()
 	_build_birds()
@@ -189,13 +192,13 @@ func _build_forest() -> void:
 		var z := sin(angle) * distance
 		if Vector2(x, z).distance_to(Vector2(10, 5)) < 6.0:
 			continue
-		if Vector2(x, z).length() < 7.0:
+		if Vector2(x, z).length() < 7.0 or Vector2(x + 13.0, z + 2.5).length() < 7.2:
 			continue
 		_add_tree(Vector3(x, _terrain_height(x, z), z), 0.82 + float(i % 4) * 0.12)
 	for i in range(62):
 		var x := randf_range(-21.0, 21.0)
 		var z := randf_range(-21.0, 21.0)
-		if Vector2(x, z).length() < 5.8 or Vector2(x - 10, z - 5).length() < 5.2:
+		if Vector2(x, z).length() < 5.8 or Vector2(x - 10, z - 5).length() < 5.2 or Vector2(x + 13.0, z + 2.5).length() < 7.2:
 			continue
 		if randf() < 0.58:
 			var grass := _make_grass()
@@ -218,7 +221,7 @@ func _build_forest() -> void:
 	for i in range(26):
 		var x := randf_range(-21.0, 21.0)
 		var z := randf_range(-21.0, 21.0)
-		if Vector2(x, z).length() < 6.0 or Vector2(x - 10.0, z - 5.0).length() < 5.4:
+		if Vector2(x, z).length() < 6.0 or Vector2(x - 10.0, z - 5.0).length() < 5.4 or Vector2(x + 13.0, z + 2.5).length() < 7.2:
 			continue
 		var shrub := _make_shrub(i)
 		shrub.position = Vector3(x, _terrain_height(x, z), z)
@@ -369,6 +372,180 @@ func _build_ambient_particles() -> void:
 		leaf.position = Vector3(randf_range(-18.0, 18.0), randf_range(2.5, 5.5), randf_range(-18.0, 18.0))
 		world_root.add_child(leaf)
 		falling_leaves.append(leaf)
+
+
+func _build_biome_regions() -> void:
+	# Subtle ground palettes establish readable micro-biomes inside the starter valley.
+	_add_disc(Vector3(-15.5, _terrain_height(-15.5, 10.0) + 0.018, 10.0), 7.0, Color(0.25, 0.34, 0.23), 56, Vector2(1.0, 0.82))
+	_add_disc(Vector3(17.0, _terrain_height(17.0, 14.0) + 0.022, 14.0), 6.2, Color(0.42, 0.39, 0.28), 56, Vector2(1.0, 0.85))
+	_add_disc(Vector3(-17.0, _terrain_height(-17.0, -15.0) + 0.020, -15.0), 6.5, Color(0.30, 0.37, 0.27), 56, Vector2(1.0, 0.9))
+	_add_disc(Vector3(15.0, _terrain_height(15.0, -16.0) + 0.018, -16.0), 6.0, Color(0.34, 0.39, 0.30), 56, Vector2(1.0, 0.88))
+	# Rocky outcrops and darker conifers mark the highland edge.
+	for i in range(9):
+		var angle := TAU * float(i) / 9.0
+		var x := 17.0 + cos(angle) * (4.2 + float(i % 2) * 0.8)
+		var z := 14.0 + sin(angle) * (3.8 + float(i % 3) * 0.4)
+		var boulder := _make_rock(0.72 + float(i % 3) * 0.16)
+		boulder.position = Vector3(x, _terrain_height(x, z), z)
+		world_root.add_child(boulder)
+	# Wetland reeds and cool ground tint extend the lagoon shoreline.
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var x := 10.0 + cos(angle) * 5.2
+		var z := 5.0 + sin(angle) * 3.5
+		var reed := _make_reed()
+		reed.position = Vector3(x, _terrain_height(x, z), z)
+		reed.rotation.y = angle
+		world_root.add_child(reed)
+		reed_nodes.append(reed)
+
+func _build_greenhollow_hamlet() -> void:
+	# Small starter settlement: Greenhollow, built as a visual landmark beside the meadow.
+	var center := Vector2(-13.0, -2.5)
+	_add_disc(Vector3(center.x, _terrain_height(center.x, center.y) + 0.035, center.y), 6.4, Color(0.48, 0.40, 0.28), 48, Vector2(1.0, 0.82))
+	var house_spots := [Vector2(-15.7, -3.6), Vector2(-11.0, -4.1), Vector2(-13.4, 0.2)]
+	for i in range(house_spots.size()):
+		_make_hamlet_house(house_spots[i], i)
+	# A small well, notice board and fence make the settlement read as a lived-in place.
+	var well := MeshInstance3D.new()
+	var well_mesh := CylinderMesh.new()
+	well_mesh.top_radius = 0.48
+	well_mesh.bottom_radius = 0.55
+	well_mesh.height = 0.72
+	well.mesh = well_mesh
+	well.position = Vector3(-13.1, _terrain_height(-13.1, -1.9) + 0.36, -1.9)
+	well.material_override = _material(Color(0.42, 0.45, 0.42))
+	world_root.add_child(well)
+	var water := MeshInstance3D.new()
+	var water_mesh := CylinderMesh.new()
+	water_mesh.top_radius = 0.34
+	water_mesh.bottom_radius = 0.34
+	water_mesh.height = 0.035
+	water.mesh = water_mesh
+	water.position = well.position + Vector3(0, 0.31, 0)
+	water.material_override = _material(Color(0.20, 0.48, 0.58))
+	world_root.add_child(water)
+	var board := MeshInstance3D.new()
+	var board_mesh := BoxMesh.new()
+	board_mesh.size = Vector3(0.85, 0.82, 0.10)
+	board.mesh = board_mesh
+	board.position = Vector3(-17.1, _terrain_height(-17.1, -1.4) + 1.0, -1.4)
+	board.material_override = _material(Color(0.30, 0.19, 0.11))
+	world_root.add_child(board)
+	for i in range(7):
+		var post := MeshInstance3D.new()
+		var post_mesh := CylinderMesh.new()
+		post_mesh.top_radius = 0.045
+		post_mesh.bottom_radius = 0.055
+		post_mesh.height = 0.85
+		post.mesh = post_mesh
+		var angle := TAU * float(i) / 7.0
+		post.position = Vector3(center.x + cos(angle) * 6.0, _terrain_height(center.x + cos(angle) * 6.0, center.y + sin(angle) * 5.0) + 0.42, center.y + sin(angle) * 5.0)
+		post.material_override = _material(Color(0.31, 0.21, 0.13))
+		world_root.add_child(post)
+	# Named story NPCs plus two residents; nameplates are presentation only.
+	_add_hamlet_npc("Maela", "Guardiana del valle", Vector3(-14.0, 0.0, -0.2), Color(0.56, 0.34, 0.22), Color(0.78, 0.68, 0.45))
+	_add_hamlet_npc("Taren", "Cartógrafo", Vector3(-11.4, 0.0, -1.2), Color(0.25, 0.39, 0.48), Color(0.72, 0.59, 0.36))
+	_add_hamlet_npc("Iria", "Aprendiz de herborista", Vector3(-15.7, 0.0, 1.7), Color(0.31, 0.48, 0.30), Color(0.84, 0.69, 0.48))
+	_add_hamlet_npc("Eldo", "Artesano", Vector3(-10.2, 0.0, 1.4), Color(0.47, 0.30, 0.23), Color(0.65, 0.66, 0.58))
+	_add_hamlet_npc("Nima", "Vecina", Vector3(-17.0, 0.0, -3.1), Color(0.48, 0.29, 0.40), Color(0.83, 0.70, 0.53))
+
+func _make_hamlet_house(spot: Vector2, variant: int) -> void:
+	var house := Node3D.new()
+	house.name = "GreenhollowHouse_%02d" % variant
+	house.position = Vector3(spot.x, _terrain_height(spot.x, spot.y), spot.y)
+	house.rotation.y = [0.22, -0.35, 0.68][variant]
+	var wall := _material([Color(0.57, 0.43, 0.30), Color(0.48, 0.39, 0.30), Color(0.61, 0.49, 0.34)][variant])
+	var roof_mat := _material([Color(0.30, 0.20, 0.16), Color(0.34, 0.24, 0.19), Color(0.27, 0.25, 0.19)][variant])
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(2.6, 1.8, 2.2)
+	body.mesh = body_mesh
+	body.position.y = 0.9
+	body.material_override = wall
+	house.add_child(body)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := PrismMesh.new()
+	roof_mesh.size = Vector3(3.0, 1.25, 2.6)
+	roof.mesh = roof_mesh
+	roof.position.y = 2.35
+	roof.material_override = roof_mat
+	house.add_child(roof)
+	var door := MeshInstance3D.new()
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = Vector3(0.48, 1.12, 0.08)
+	door.mesh = door_mesh
+	door.position = Vector3(0.0, 0.56, -1.14)
+	door.material_override = _material(Color(0.22, 0.14, 0.09))
+	house.add_child(door)
+	var window_mat := _material(Color(0.88, 0.65, 0.34))
+	for side in [-1.0, 1.0]:
+		var window := MeshInstance3D.new()
+		var window_mesh := BoxMesh.new()
+		window_mesh.size = Vector3(0.38, 0.34, 0.07)
+		window.mesh = window_mesh
+		window.position = Vector3(side * 0.82, 1.05, -1.15)
+		window.material_override = window_mat
+		house.add_child(window)
+	world_root.add_child(house)
+
+func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_color: Color, trim_color: Color) -> void:
+	var npc := Node3D.new()
+	npc.name = "NPC_" + npc_name
+	npc.position = Vector3(ground_pos.x, _terrain_height(ground_pos.x, ground_pos.z), ground_pos.z)
+	var coat := _material(coat_color)
+	var trim := _material(trim_color)
+	var skin := _material(Color(0.78, 0.61, 0.46))
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.27
+	body_mesh.height = 0.92
+	body.mesh = body_mesh
+	body.position.y = 0.88
+	body.material_override = coat
+	npc.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.23
+	head_mesh.height = 0.43
+	head.mesh = head_mesh
+	head.position.y = 1.52
+	head.material_override = skin
+	npc.add_child(head)
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.24
+	hair_mesh.height = 0.20
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 1.70, 0.015)
+	hair.material_override = trim
+	npc.add_child(hair)
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CylinderMesh.new()
+		arm_mesh.top_radius = 0.075
+		arm_mesh.bottom_radius = 0.09
+		arm_mesh.height = 0.62
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.34, 0.91, 0)
+		arm.rotation.z = side * -0.16
+		arm.material_override = coat
+		npc.add_child(arm)
+	var nameplate := Label3D.new()
+	nameplate.text = npc_name
+	nameplate.position.y = 2.05
+	nameplate.font_size = 30
+	nameplate.pixel_size = 0.006
+	nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	nameplate.modulate = trim
+	nameplate.outline_size = 5
+	nameplate.outline_modulate = Color(0.04, 0.07, 0.05, 0.95)
+	npc.add_child(nameplate)
+	npc.set_meta("npc_id", "npc_" + npc_name.to_lower())
+	npc.set_meta("role", role)
+	npc.set_meta("interaction_ready", false)
+	world_root.add_child(npc)
+	village_npcs.append(npc)
 
 func _build_wildlife() -> void:
 	# Small stylized deer make the clearing feel inhabited; movement is ambient only.
