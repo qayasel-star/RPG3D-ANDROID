@@ -1773,6 +1773,11 @@ func _spawn_player() -> void:
 	player.position = Vector3(0, _terrain_height(0, 0) + 0.1, 0)
 	world_root.add_child(player)
 
+func _on_skill_slot_pressed(slot: int) -> void:
+	if player and player.has_method("play_visual_skill"):
+		player.play_visual_skill(slot)
+
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "GameHUD"
@@ -1949,7 +1954,7 @@ func _build_hud() -> void:
 	skill_stack.add_child(skill_row)
 	var skill_names := ["Golpe", "Llama", "Escudo", "Curación"]
 	var skill_runes := ["✦", "◆", "⬟", "+"]
-	var skill_keys := ["I", "II", "III", "IV"]
+	var skill_keys := ["1", "2", "3", "4"]
 	var skill_colors := [
 		Color(0.91, 0.78, 0.48),
 		Color(0.96, 0.43, 0.20),
@@ -1957,33 +1962,16 @@ func _build_hud() -> void:
 		Color(0.48, 0.84, 0.61)
 	]
 	for i in range(skill_names.size()):
-		var skill_slot := PanelContainer.new()
+		var skill_slot := Button.new()
 		skill_slot.custom_minimum_size = Vector2(39, 34)
-		skill_slot.tooltip_text = skill_names[i] + " • espacio reservado"
-		var slot_style := StyleBoxFlat.new()
-		slot_style.bg_color = Color(0.10, 0.15, 0.13, 0.98)
-		slot_style.border_color = skill_colors[i].darkened(0.12)
-		slot_style.set_border_width_all(1)
-		slot_style.set_corner_radius_all(6)
-		slot_style.shadow_color = Color(0.0, 0.0, 0.0, 0.22)
-		slot_style.shadow_size = 2
-		skill_slot.add_theme_stylebox_override("panel", slot_style)
-		var slot_stack := VBoxContainer.new()
-		slot_stack.add_theme_constant_override("separation", 0)
-		skill_slot.add_child(slot_stack)
-		var rune_label := Label.new()
-		rune_label.text = skill_runes[i]
-		rune_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rune_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		rune_label.add_theme_font_size_override("font_size", 15)
-		rune_label.add_theme_color_override("font_color", skill_colors[i])
-		slot_stack.add_child(rune_label)
-		var key_label := Label.new()
-		key_label.text = skill_keys[i]
-		key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		key_label.add_theme_font_size_override("font_size", 7)
-		key_label.add_theme_color_override("font_color", Color(0.75, 0.79, 0.70))
-		slot_stack.add_child(key_label)
+		skill_slot.text = skill_runes[i] + "\n" + skill_keys[i]
+		skill_slot.tooltip_text = skill_names[i] + " • tecla " + skill_keys[i] + " • tocar para mostrar efecto"
+		skill_slot.add_theme_font_size_override("font_size", 12)
+		skill_slot.add_theme_color_override("font_color", skill_colors[i])
+		skill_slot.add_theme_stylebox_override("normal", _class_button_style(Color(0.10, 0.15, 0.13)))
+		skill_slot.add_theme_stylebox_override("hover", _class_button_style(Color(0.16, 0.23, 0.18)))
+		skill_slot.add_theme_stylebox_override("pressed", _class_button_style(Color(0.22, 0.27, 0.18)))
+		skill_slot.pressed.connect(_on_skill_slot_pressed.bind(i))
 		skill_row.add_child(skill_slot)
 
 	# Touch movement control.
