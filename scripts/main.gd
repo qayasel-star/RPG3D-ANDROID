@@ -366,6 +366,29 @@ func _process(delta: float) -> void:
 		var head := creature.get_node_or_null("Head")
 		if head:
 			head.rotation.x = sin(phase * 0.8) * 0.10
+		var halo := creature.get_node_or_null("Halo")
+		if halo:
+			halo.rotation.y = phase * 0.42
+			halo.rotation.z = sin(phase * 0.7) * 0.12
+		var cap := creature.get_node_or_null("SporeCap")
+		if cap:
+			cap.rotation.z = sin(phase * 0.65) * 0.075
+			cap.scale = Vector3(1.3, 0.65, 1.1) * (1.0 + sin(phase * 1.25) * 0.025)
+		for leg_index in range(6):
+			var insect_leg := creature.get_node_or_null("Leg%d" % leg_index)
+			if insect_leg:
+				var leg_phase := phase * 3.4 + float(leg_index % 3) * 1.2
+				insect_leg.rotation.x = sin(leg_phase) * 0.12
+		var ear_l := creature.get_node_or_null("EarLeft")
+		var ear_r := creature.get_node_or_null("EarRight")
+		if ear_l and ear_r:
+			ear_l.rotation.z = -0.12 + sin(phase * 1.3) * 0.08
+			ear_r.rotation.z = 0.12 - sin(phase * 1.15 + 0.5) * 0.08
+		var eye_l := creature.get_node_or_null("EyeLeft")
+		var eye_r := creature.get_node_or_null("EyeRight")
+		if eye_l and eye_r:
+			eye_l.scale = Vector3.ONE * (1.0 + sin(phase * 1.7) * 0.06)
+			eye_r.scale = Vector3.ONE * (1.0 + sin(phase * 1.7 + 0.3) * 0.06)
 
 	for i in range(medium_creature_nodes.size()):
 		var beast := medium_creature_nodes[i]
@@ -2512,6 +2535,7 @@ func _make_monster_visual(kind: int, creature_id: String, tint: Color, size_fact
 			leg_mesh.top_radius = 0.035
 			leg_mesh.bottom_radius = 0.045
 			leg_mesh.height = 0.28
+			leg.name = "Leg%d" % j
 			leg.mesh = leg_mesh
 			leg.position = Vector3(-0.31 if j < 3 else 0.31, 0.26, (float(j % 3)-1.0)*0.20)
 			leg.rotation.z = -0.65 if j < 3 else 0.65
@@ -2530,12 +2554,14 @@ func _make_monster_visual(kind: int, creature_id: String, tint: Color, size_fact
 			var ear := MeshInstance3D.new()
 			var ear_mesh := PrismMesh.new()
 			ear_mesh.size = Vector3(0.15,0.34,0.13)
+			ear.name = "EarLeft" if side < 0.0 else "EarRight"
 			ear.mesh = ear_mesh
 			ear.position = Vector3(side*0.15,0.79,-0.34)
 			ear.material_override = dark
 			root.add_child(ear)
 	elif kind == 3:
 		var halo := MeshInstance3D.new()
+		halo.name = "Halo"
 		var halo_mesh := TorusMesh.new()
 		halo_mesh.inner_radius = 0.35
 		halo_mesh.outer_radius = 0.39
@@ -2547,6 +2573,7 @@ func _make_monster_visual(kind: int, creature_id: String, tint: Color, size_fact
 		body.position.y = 0.52
 	elif kind == 4:
 		var cap := MeshInstance3D.new()
+		cap.name = "SporeCap"
 		var cap_mesh := SphereMesh.new()
 		cap_mesh.radius = 0.42
 		cap_mesh.height = 0.22
@@ -2568,6 +2595,7 @@ func _make_monster_visual(kind: int, creature_id: String, tint: Color, size_fact
 			var eye := MeshInstance3D.new()
 			var eye_mesh := SphereMesh.new()
 			eye_mesh.radius = 0.055
+			eye.name = "EyeLeft" if side < 0.0 else "EyeRight"
 			eye.mesh = eye_mesh
 			eye.position = Vector3(side*0.15,0.72,-0.43)
 			eye.material_override = accent
