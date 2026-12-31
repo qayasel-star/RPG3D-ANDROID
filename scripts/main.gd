@@ -353,6 +353,18 @@ func _process(delta: float) -> void:
 		var head := beast.get_node_or_null("Head")
 		if head:
 			head.rotation.x = sin(phase * 0.65) * 0.07
+		var tail := beast.get_node_or_null("Tail")
+		if tail:
+			tail.rotation.x = sin(phase * 1.7) * 0.22
+			tail.rotation.y = sin(phase * 1.1) * 0.18
+		var ear_left := beast.get_node_or_null("EarLeft")
+		var ear_right := beast.get_node_or_null("EarRight")
+		if ear_left and ear_right:
+			ear_left.rotation.z = -0.16 + sin(phase * 1.4) * 0.09
+			ear_right.rotation.z = 0.16 - sin(phase * 1.4) * 0.09
+		var neck := beast.get_node_or_null("Neck")
+		if neck:
+			neck.rotation.x = -0.22 + sin(phase * 0.8) * 0.08
 
 	for i in range(small_creature_nodes.size()):
 		var critter := small_creature_nodes[i]
@@ -2579,6 +2591,33 @@ func _make_medium_creature(kind: int, tint: Color) -> Node3D:
 	head.position = Vector3(0,0.91,-0.62)
 	head.material_override = hide
 	root.add_child(head)
+	# A pivoted tail gives each medium creature a readable secondary motion.
+	var tail := Node3D.new()
+	tail.name = "Tail"
+	tail.position = Vector3(0, 0.76, 0.68)
+	var tail_mesh := MeshInstance3D.new()
+	var tail_shape := SphereMesh.new()
+	tail_shape.radius = 0.12 if kind != 2 else 0.085
+	tail_shape.height = 0.48 if kind != 2 else 0.34
+	tail_mesh.mesh = tail_shape
+	tail_mesh.scale = Vector3(0.72, 1.0, 0.72)
+	tail_mesh.rotation.x = -0.75
+	tail_mesh.position.z = 0.18
+	tail_mesh.material_override = dark
+	tail.add_child(tail_mesh)
+	root.add_child(tail)
+	if kind != 2:
+		for side in [-1.0, 1.0]:
+			var ear := MeshInstance3D.new()
+			ear.name = "EarLeft" if side < 0.0 else "EarRight"
+			var ear_mesh := SphereMesh.new()
+			ear_mesh.radius = 0.105 if kind == 0 else 0.12
+			ear_mesh.height = 0.22 if kind == 0 else 0.26
+			ear.mesh = ear_mesh
+			ear.position = Vector3(side * 0.24, 1.05, -0.58)
+			ear.scale = Vector3(0.75, 1.0, 0.52)
+			ear.material_override = hide
+			root.add_child(ear)
 	for i in range(4):
 		var leg := MeshInstance3D.new()
 		leg.name = "Leg%d" % i
