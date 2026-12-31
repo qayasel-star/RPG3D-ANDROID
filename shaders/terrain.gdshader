@@ -1,5 +1,7 @@
 shader_type spatial;
-render_mode world_vertex_coords, diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+varying vec3 world_position;
 
 uniform vec3 deep_grass : source_color = vec3(0.16, 0.29, 0.16);
 uniform vec3 meadow_grass : source_color = vec3(0.34, 0.47, 0.24);
@@ -19,8 +21,11 @@ float noise(vec2 p) {
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
 }
+void vertex() {
+    world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 void fragment() {
-    vec2 p = VERTEX.xz;
+    vec2 p = world_position.xz;
     float broad = noise(p * 0.22);
     float fine = noise(p * 1.8);
     float patch = noise(p * 0.075);
