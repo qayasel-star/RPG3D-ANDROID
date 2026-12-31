@@ -343,7 +343,7 @@ func _build_sky_details() -> void:
 		orb_mat.emission_enabled = true
 		orb_mat.emission = Color(0.95, 0.72, 0.25)
 		orb_mat.emission_energy_multiplier = 1.8
-		firefly.material_override = orb_mat
+		orb.material_override = orb_mat
 		firefly.add_child(orb)
 		world_root.add_child(firefly)
 		firefly_nodes.append(firefly)
