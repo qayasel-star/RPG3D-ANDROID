@@ -1699,6 +1699,32 @@ func _build_landmarks() -> void:
 		ruin.material_override = stone_mat
 		world_root.add_child(ruin)
 
+	# Layered masonry, worn capstones and faint runes give the old gate a crafted history.
+	var worn_stone := _material(Color(0.54, 0.56, 0.51))
+	var dark_stone := _material(Color(0.29, 0.33, 0.31))
+	var rune_mat := StandardMaterial3D.new()
+	rune_mat.albedo_color = Color(0.25, 0.66, 0.53)
+	rune_mat.emission_enabled = true
+	rune_mat.emission = Color(0.12, 0.48, 0.34)
+	rune_mat.emission_energy_multiplier = 0.7
+	for side in [-1.0, 1.0]:
+		var pillar_x := 8.8 if side < 0.0 else 11.5
+		var ground_y := _terrain_height(pillar_x, 14.0)
+		# Three visible stone courses on each upright.
+		for course in range(3):
+			_add_landmark_block(Vector3(pillar_x, ground_y + 0.48 + float(course) * 0.62, 13.68), Vector3(0.61, 0.08, 0.12), worn_stone)
+		_add_landmark_block(Vector3(pillar_x, ground_y + 2.04, 14.0), Vector3(0.78, 0.16, 0.82), worn_stone)
+		_add_landmark_block(Vector3(pillar_x, ground_y + 1.18, 13.66), Vector3(0.12, 0.46, 0.035), rune_mat)
+	# A few displaced blocks and fragments suggest the gate once belonged to a larger sanctuary.
+	for i in range(5):
+		var rubble_x := 7.35 + float(i) * 1.02
+		var rubble_z := 15.8 + sin(float(i) * 1.7) * 0.42
+		var rubble_y := _terrain_height(rubble_x, rubble_z)
+		_add_landmark_block(Vector3(rubble_x, rubble_y + 0.16, rubble_z), Vector3(0.48 + float(i % 2) * 0.18, 0.28, 0.42), dark_stone)
+	# Small keystone blocks break the straight lintel into readable masonry.
+	for i in range(5):
+		_add_landmark_block(Vector3(9.0 + float(i) * 0.57, _terrain_height(10.15, 14.0) + 2.39, 13.62), Vector3(0.48, 0.16, 0.18), worn_stone)
+
 	# Two small lanterns frame the passage without overwhelming the scene.
 	for side in [-1.0, 1.0]:
 		var post := MeshInstance3D.new()
