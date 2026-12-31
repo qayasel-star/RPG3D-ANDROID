@@ -89,3 +89,9 @@ La guía `docs/CREATURE_BESTIARY.md` reúne familias adicionales de criaturas, s
 Se incorporaron cuatro peces ornamentales procedurales de pequeño tamaño, con variaciones de color y proporción. Nadan en trayectorias elípticas suaves bajo la superficie, con oscilación de cola y aleta dorsal para dar movimiento a la laguna y reforzar su identidad como humedal vivo.
 
 **Estado:** fauna ambiental visual. Todavía no incluye captura, pesca, colisiones individuales, cardúmenes inteligentes, interacción, reproducción ni recompensas. Su integración no implica que se haya validado la escena en ejecución.
+
+
+### Tortugas musgosas de la laguna
+Se añadieron dos tortugas de ribera con caparazón abovedado, vientre diferenciado, cabeza y cuatro aletas/patas. Presentan pequeños desplazamientos, balanceo corporal y movimientos alternos de las extremidades para sugerir descanso y nado lento cerca de la orilla.
+
+**Estado:** prototipos ambientales visuales. No incluyen navegación acuática, interacción, captura, alimentación, reproducción ni sistema de fauna funcional.
