@@ -16,6 +16,8 @@ var rabbit_nodes: Array[Node3D] = []
 var bird_nodes: Array[Node3D] = []
 var ambient_motes: Array[Node3D] = []
 var falling_leaves: Array[Node3D] = []
+var flower_nodes: Array[Node3D] = []
+var reed_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 
 func _ready() -> void:
@@ -167,6 +169,7 @@ func _build_pond() -> void:
 		var angle := float(i) * 2.1
 		reed.position = center + Vector3(cos(angle) * 3.4, 0.0, sin(angle) * 2.0)
 		world_root.add_child(reed)
+		reed_nodes.append(reed)
 	for i in range(4):
 		var stone := _make_rock(0.55 + float(i % 2) * 0.2)
 		var angle := float(i) * 1.55
@@ -198,6 +201,7 @@ func _build_forest() -> void:
 			var flower := _make_flower()
 			flower.position = Vector3(x, _terrain_height(x, z), z)
 			world_root.add_child(flower)
+			flower_nodes.append(flower)
 	for i in range(16):
 		var x := randf_range(-20.0, 20.0)
 		var z := randf_range(-20.0, 20.0)
@@ -287,6 +291,19 @@ func _process(delta: float) -> void:
 		mote.position.x += cos(phase * 0.7) * delta * 0.10
 		mote.position.z += sin(phase * 0.53) * delta * 0.08
 		mote.rotation.y += delta * 0.35
+
+	for i in range(flower_nodes.size()):
+		var flower := flower_nodes[i]
+		var phase := ambient_clock * 1.35 + float(i) * 1.67
+		flower.rotation.z = sin(phase) * 0.075
+		flower.rotation.x = cos(phase * 0.83) * 0.045
+		flower.scale = Vector3.ONE * (1.0 + sin(phase * 1.6) * 0.025)
+
+	for i in range(reed_nodes.size()):
+		var reed := reed_nodes[i]
+		var phase := ambient_clock * 1.1 + float(i) * 1.9
+		reed.rotation.z = sin(phase) * 0.085
+		reed.rotation.x = cos(phase * 0.76) * 0.055
 
 	for i in range(falling_leaves.size()):
 		var leaf := falling_leaves[i]
