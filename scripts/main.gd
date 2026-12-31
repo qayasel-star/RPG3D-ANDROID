@@ -18,6 +18,7 @@ var ambient_motes: Array[Node3D] = []
 var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
+var resource_visual_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 var journal_panel: Control
 var inventory_panel: Control
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_build_pond()
 	_build_forest()
 	_build_flora_details()
+	_build_resource_visuals()
 	_build_sky_details()
 	_build_butterflies()
 	_build_landmarks()
@@ -301,6 +303,16 @@ func _process(delta: float) -> void:
 		flower.rotation.z = sin(phase) * 0.075
 		flower.rotation.x = cos(phase * 0.83) * 0.045
 		flower.scale = Vector3.ONE * (1.0 + sin(phase * 1.6) * 0.025)
+
+	for i in range(resource_visual_nodes.size()):
+		var resource_node := resource_visual_nodes[i]
+		var phase := ambient_clock * 1.25 + float(i) * 1.37
+		resource_node.position.y = resource_node.get_meta("ground_y") + sin(phase) * 0.035
+		resource_node.rotation.y += delta * float(resource_node.get_meta("spin_speed"))
+		var glow := resource_node.get_node_or_null("GlowCore")
+		if glow:
+			var pulse := 0.78 + (sin(phase * 1.8) + 1.0) * 0.13
+			glow.scale = Vector3.ONE * pulse
 
 	for i in range(reed_nodes.size()):
 		var reed := reed_nodes[i]
@@ -1556,3 +1568,119 @@ func _select_class(class_id: String, overlay: Control) -> void:
 		player.set_meta("class_selected", true)
 		player.apply_class_visual(class_id)
 	overlay.queue_free()
+
+
+func _build_resource_visuals() -> void:
+	# Distinct environmental resource props. These are visual landmarks only;
+	# harvesting, inventory rewards and respawn are intentionally not connected yet.
+	var deposits := [
+		{"kind": "CrystalNode", "position": Vector2(-6.8, -10.5), "color": Color(0.28, 0.78, 0.96), "count": 3},
+		{"kind": "CrystalNode", "position": Vector2(17.0, -4.0), "color": Color(0.62, 0.48, 0.96), "count": 2},
+		{"kind": "OreVein", "position": Vector2(-18.0, 5.5), "color": Color(0.68, 0.72, 0.75), "count": 4},
+		{"kind": "OreVein", "position": Vector2(5.0, 18.0), "color": Color(0.82, 0.57, 0.32), "count": 3},
+		{"kind": "HerbPatch", "position": Vector2(-3.5, 17.0), "color": Color(0.48, 0.83, 0.43), "count": 5},
+		{"kind": "HerbPatch", "position": Vector2(19.0, -15.0), "color": Color(0.72, 0.80, 0.38), "count": 4},
+		{"kind": "MushroomCluster", "position": Vector2(-17.0, -15.0), "color": Color(0.78, 0.48, 0.37), "count": 3},
+		{"kind": "MushroomCluster", "position": Vector2(2.5, -19.0), "color": Color(0.66, 0.48, 0.79), "count": 4}
+	]
+	for i in range(deposits.size()):
+		var data: Dictionary = deposits[i]
+		var p: Vector2 = data["position"]
+		var node := _make_resource_visual(str(data["kind"]), data["color"], i)
+		node.position = Vector3(p.x, _terrain_height(p.x, p.y), p.y)
+		node.set_meta("ground_y", node.position.y)
+		node.set_meta("resource_count_preview", data["count"])
+		node.set_meta("spin_speed", 0.12 if data["kind"] == "CrystalNode" else 0.025)
+		world_root.add_child(node)
+		resource_visual_nodes.append(node)
+
+func _make_resource_visual(kind: String, tint: Color, index: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "%s_%02d" % [kind, index]
+	var stem_mat := _material(Color(0.30, 0.23, 0.15))
+	var leaf_mat := _material(tint.darkened(0.18))
+	var accent_mat := _material(tint)
+	if kind == "CrystalNode":
+		for j in range(3):
+			var shard := MeshInstance3D.new()
+			var prism := PrismMesh.new()
+			prism.size = Vector3(0.28 + float(j) * 0.07, 0.55 + float(j % 2) * 0.22, 0.25)
+			shard.mesh = prism
+			shard.position = Vector3((float(j) - 1.0) * 0.22, 0.42 + float(j % 2) * 0.10, 0.0)
+			shard.rotation = Vector3(0.12, float(j) * 0.8, 0.18 * float(j - 1))
+			shard.material_override = accent_mat
+			root.add_child(shard)
+		var core := MeshInstance3D.new()
+		var core_mesh := SphereMesh.new()
+		core_mesh.radius = 0.11
+		core_mesh.height = 0.22
+		core.mesh = core_mesh
+		core.name = "GlowCore"
+		core.position.y = 0.46
+		var glow_mat := StandardMaterial3D.new()
+		glow_mat.albedo_color = tint.lightened(0.25)
+		glow_mat.emission_enabled = true
+		glow_mat.emission = tint
+		glow_mat.emission_energy_multiplier = 1.35
+		core.material_override = glow_mat
+		root.add_child(core)
+	elif kind == "OreVein":
+		for j in range(5):
+			var rock := MeshInstance3D.new()
+			var mesh := SphereMesh.new()
+			mesh.radius = 0.23 + float(j % 3) * 0.055
+			mesh.height = mesh.radius * 1.55
+			mesh.radial_segments = 7
+			mesh.rings = 4
+			rock.mesh = mesh
+			rock.position = Vector3(cos(float(j) * 1.25) * 0.34, mesh.radius * 0.52, sin(float(j) * 1.25) * 0.28)
+			rock.scale = Vector3(1.25, 0.78, 1.0)
+			rock.material_override = stem_mat if j % 2 == 0 else accent_mat
+			root.add_child(rock)
+		var seam := MeshInstance3D.new()
+		var seam_mesh := BoxMesh.new()
+		seam_mesh.size = Vector3(0.48, 0.045, 0.07)
+		seam.mesh = seam_mesh
+		seam.position.y = 0.34
+		seam.rotation.z = -0.22
+		seam.material_override = accent_mat
+		root.add_child(seam)
+	elif kind == "HerbPatch":
+		for j in range(7):
+			var blade := MeshInstance3D.new()
+			var blade_mesh := PrismMesh.new()
+			blade_mesh.size = Vector3(0.12, 0.52 + float(j % 3) * 0.12, 0.10)
+			blade.mesh = blade_mesh
+			blade.position = Vector3(cos(float(j) * 0.9) * 0.22, 0.24, sin(float(j) * 0.9) * 0.22)
+			blade.rotation.z = float(j % 3 - 1) * 0.28
+			blade.material_override = leaf_mat if j % 2 == 0 else accent_mat
+			root.add_child(blade)
+		var bloom := MeshInstance3D.new()
+		var bloom_mesh := SphereMesh.new()
+		bloom_mesh.radius = 0.10
+		bloom_mesh.height = 0.16
+		bloom.mesh = bloom_mesh
+		bloom.position.y = 0.57
+		bloom.material_override = accent_mat
+		root.add_child(bloom)
+	else:
+		for j in range(3):
+			var stalk := MeshInstance3D.new()
+			var stalk_mesh := CylinderMesh.new()
+			stalk_mesh.top_radius = 0.055
+			stalk_mesh.bottom_radius = 0.075
+			stalk_mesh.height = 0.24 + float(j % 2) * 0.08
+			stalk.mesh = stalk_mesh
+			stalk.position = Vector3((float(j) - 1.0) * 0.22, stalk_mesh.height * 0.5, 0.0)
+			stalk.material_override = stem_mat
+			root.add_child(stalk)
+			var cap := MeshInstance3D.new()
+			var cap_mesh := SphereMesh.new()
+			cap_mesh.radius = 0.16 + float(j % 2) * 0.035
+			cap_mesh.height = 0.12
+			cap.mesh = cap_mesh
+			cap.position = stalk.position + Vector3(0, stalk_mesh.height * 0.5 + 0.035, 0)
+			cap.material_override = accent_mat
+			root.add_child(cap)
+	return root
+
