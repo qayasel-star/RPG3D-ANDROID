@@ -13,6 +13,7 @@ var firefly_nodes: Array[Node3D] = []
 var butterfly_nodes: Array[Node3D] = []
 var wildlife_nodes: Array[Node3D] = []
 var rabbit_nodes: Array[Node3D] = []
+var bird_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 
 func _ready() -> void:
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_build_landmarks()
 	_build_wildlife()
 	_build_rabbits()
+	_build_birds()
 	_spawn_player()
 	_build_hud()
 
@@ -252,6 +254,18 @@ func _process(delta: float) -> void:
 		rabbit.get_node("EarRight").rotation.z = 0.18 - sin(phase * 0.8) * 0.12
 
 
+	for i in range(bird_nodes.size()):
+		var bird := bird_nodes[i]
+		var phase := ambient_clock * 0.55 + float(i) * 0.82
+		bird.position.x = bird.get_meta("origin_x") + sin(phase) * 8.0
+		bird.position.z = bird.get_meta("origin_z") + cos(phase * 0.8) * 6.0
+		bird.position.y = bird.get_meta("origin_y") + sin(phase * 1.4) * 0.65
+		bird.rotation.y = atan2(cos(phase), -sin(phase * 0.8))
+		var flap := sin(ambient_clock * 8.0 + float(i)) * 0.48
+		bird.get_node("WingLeft").rotation.z = flap
+		bird.get_node("WingRight").rotation.z = -flap
+
+
 func _build_wildlife() -> void:
 	# Small stylized deer make the clearing feel inhabited; movement is ambient only.
 	var deer_positions := [Vector2(-13.0, -8.0), Vector2(15.0, -12.0), Vector2(-17.0, 13.0), Vector2(18.0, 16.0)]
@@ -432,6 +446,43 @@ func _make_rabbit(index: int) -> Node3D:
 	tail.material_override = pale
 	rabbit.add_child(tail)
 	return rabbit
+
+
+func _build_birds() -> void:
+	# A small flock circles high above the valley to add distant movement.
+	for i in range(7):
+		var bird := Node3D.new()
+		bird.name = "SkyBird_%02d" % i
+		var ox := randf_range(-12.0, 12.0)
+		var oz := randf_range(-12.0, 12.0)
+		var oy := randf_range(10.0, 13.0)
+		bird.position = Vector3(ox, oy, oz)
+		bird.set_meta("origin_x", ox)
+		bird.set_meta("origin_y", oy)
+		bird.set_meta("origin_z", oz)
+		var feather := _material(Color(0.20, 0.24, 0.25))
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.10
+		body_mesh.height = 0.16
+		body_mesh.radial_segments = 7
+		body_mesh.rings = 4
+		body.mesh = body_mesh
+		body.scale = Vector3(0.8, 0.65, 1.6)
+		body.material_override = feather
+		bird.add_child(body)
+		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			wing.name = "WingLeft" if side < 0.0 else "WingRight"
+			var wing_mesh := BoxMesh.new()
+			wing_mesh.size = Vector3(0.48, 0.045, 0.13)
+			wing.mesh = wing_mesh
+			wing.position = Vector3(side * 0.24, 0.015, 0.0)
+			wing.rotation.y = side * -0.08
+			wing.material_override = feather
+			bird.add_child(wing)
+		world_root.add_child(bird)
+		bird_nodes.append(bird)
 
 func _build_flora_details() -> void:
 	# Small shrubs and fern-like plants break up repeated silhouettes.
