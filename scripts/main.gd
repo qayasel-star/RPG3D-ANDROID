@@ -30,6 +30,7 @@ var lily_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
 var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
+var ambient_update_accumulator := 0.0
 var journal_panel: Control
 var inventory_panel: Control
 
