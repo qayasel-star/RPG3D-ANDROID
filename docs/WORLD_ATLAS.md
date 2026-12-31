@@ -101,3 +101,9 @@ Se añadieron dos tortugas de ribera con caparazón abovedado, vientre diferenci
 Se añadieron tres libélulas de tonos diferenciados que patrullan el borde del agua a distintas alturas, con aleteo rápido, oscilación de abdomen y trayectorias suaves. También se incorporaron tres patinadores de agua de cuerpo pequeño y seis patas articuladas, que se deslizan cerca de la superficie.
 
 **Estado:** prototipos ambientales visuales de bajo coste, construidos con mallas procedurales. No incluyen captura, interacción, reproducción, IA ecológica ni recompensas. La escena y las animaciones aún requieren validación dentro de Godot.
+
+
+### Anfibios de la Laguna de los Ecos
+Se incorporaron tres ranas de ribera con tonos y marcas diferenciados, ojos prominentes, patas articuladas y microanimaciones de reposo. Cinco renacuajos nadan en una zona poco profunda bajo la superficie, con oscilación de cola y trayectorias cortas.
+
+**Estado:** modelos ambientales procedurales. No tienen ciclo biológico, reproducción, captura, alimentación, interacción ni comportamiento ecológico simulado. La validación de ejecución queda pendiente.
