@@ -107,3 +107,9 @@ Se añadieron tres libélulas de tonos diferenciados que patrullan el borde del 
 Se incorporaron tres ranas de ribera con tonos y marcas diferenciados, ojos prominentes, patas articuladas y microanimaciones de reposo. Cinco renacuajos nadan en una zona poco profunda bajo la superficie, con oscilación de cola y trayectorias cortas.
 
 **Estado:** modelos ambientales procedurales. No tienen ciclo biológico, reproducción, captura, alimentación, interacción ni comportamiento ecológico simulado. La validación de ejecución queda pendiente.
+
+
+### Vegetación flotante de la laguna
+Se añadieron seis nenúfares de distintos tamaños, con muescas de hoja, dos tonos de flor y animación suave de balanceo y flotación. Se distribuyen en grupos para enmarcar visualmente peces, tortugas y anfibios sin cubrir toda la superficie.
+
+**Estado:** decoración ambiental procedural sin colisión ni interacción. La posición final y el rendimiento deberán comprobarse en ejecución sobre Android.
