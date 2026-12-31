@@ -48,6 +48,7 @@ func _ready() -> void:
 	_build_birds()
 	_build_farm_birds()
 	_build_monster_roster()
+	_build_medium_creature_family()
 	_build_first_creature_family()
 	_build_ambient_particles()
 	_spawn_player()
@@ -310,6 +311,21 @@ func _process(delta: float) -> void:
 		var head := creature.get_node_or_null("Head")
 		if head:
 			head.rotation.x = sin(phase * 0.8) * 0.10
+
+	for i in range(medium_creature_nodes.size()):
+		var beast := medium_creature_nodes[i]
+		var phase := ambient_clock * float(beast.get_meta("motion_rate")) + float(i) * 1.9
+		beast.position.x = beast.get_meta("home_x") + sin(phase * 0.32) * float(beast.get_meta("wander"))
+		beast.position.z = beast.get_meta("home_z") + cos(phase * 0.27) * float(beast.get_meta("wander")) * 0.7
+		beast.position.y = _terrain_height(beast.position.x, beast.position.z) + abs(sin(phase * 1.4)) * float(beast.get_meta("bounce"))
+		beast.rotation.y = atan2(sin(phase * 0.32), cos(phase * 0.27))
+		for leg_index in range(4):
+			var leg := beast.get_node_or_null("Leg%d" % leg_index)
+			if leg:
+				leg.rotation.x = sin(phase * 1.8 + (PI if leg_index % 2 == 0 else 0.0)) * 0.16
+		var head := beast.get_node_or_null("Head")
+		if head:
+			head.rotation.x = sin(phase * 0.65) * 0.07
 
 	for i in range(small_creature_nodes.size()):
 		var critter := small_creature_nodes[i]
@@ -2383,6 +2399,149 @@ func _make_monster_visual(kind: int, creature_id: String, tint: Color, size_fact
 			spine.position = Vector3((float(j)-1.0)*0.20,0.75,0.12)
 			spine.material_override = dark
 			root.add_child(spine)
+	return root
+
+
+
+var medium_creature_nodes: Array[Node3D] = []
+
+func _build_medium_creature_family() -> void:
+	# Medium-sized herbivores and territorial beasts add a second scale of life.
+	var roster := [
+		{"id":"brambleback","name":"Jabalí Zarzal","kind":0,"pos":Vector2(-21.0,2.0),"color":Color(0.43,0.29,0.20),"scale":1.35},
+		{"id":"moonhorn","name":"Ciervo Lunaclara","kind":1,"pos":Vector2(20.0,-9.0),"color":Color(0.62,0.48,0.34),"scale":1.42},
+		{"id":"marshstrider","name":"Zancudo de la Laguna","kind":2,"pos":Vector2(7.0,20.0),"color":Color(0.36,0.48,0.43),"scale":1.28}
+	]
+	for i in range(roster.size()):
+		var data: Dictionary = roster[i]
+		var p: Vector2 = data["pos"]
+		var beast := _make_medium_creature(int(data["kind"]), data["color"])
+		beast.name = "Creature_" + str(data["id"])
+		beast.position = Vector3(p.x, _terrain_height(p.x,p.y), p.y)
+		beast.scale = Vector3.ONE * float(data["scale"])
+		beast.set_meta("creature_id", data["id"])
+		beast.set_meta("display_name", data["name"])
+		beast.set_meta("home_x", p.x)
+		beast.set_meta("home_z", p.y)
+		beast.set_meta("motion_rate", 0.48 + float(i) * 0.09)
+		beast.set_meta("wander", 0.42 + float(i) * 0.12)
+		beast.set_meta("bounce", 0.025 if int(data["kind"]) != 2 else 0.045)
+		beast.set_meta("combat_ready", false)
+		world_root.add_child(beast)
+		medium_creature_nodes.append(beast)
+
+func _make_medium_creature(kind: int, tint: Color) -> Node3D:
+	var root := Node3D.new()
+	var hide := _material(tint)
+	var dark := _material(tint.darkened(0.42))
+	var accent := _material(tint.lightened(0.30))
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	var bm := SphereMesh.new()
+	bm.radial_segments = 10
+	bm.rings = 6
+	bm.radius = 0.52 if kind != 2 else 0.40
+	bm.height = 0.78 if kind != 2 else 0.92
+	body.mesh = bm
+	body.position = Vector3(0,0.72,0.02)
+	body.scale = Vector3(1.0,0.92,1.48) if kind != 2 else Vector3(0.78,1.0,1.55)
+	body.material_override = hide
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	head.name = "Head"
+	var hm := SphereMesh.new()
+	hm.radius = 0.29 if kind != 2 else 0.23
+	hm.height = 0.48
+	head.mesh = hm
+	head.position = Vector3(0,0.91,-0.62)
+	head.material_override = hide
+	root.add_child(head)
+	for i in range(4):
+		var leg := MeshInstance3D.new()
+		leg.name = "Leg%d" % i
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.09 if kind != 2 else 0.055
+		lm.bottom_radius = 0.075 if kind != 2 else 0.045
+		lm.height = 0.66 if kind != 2 else 0.95
+		leg.mesh = lm
+		var side := -1.0 if i < 2 else 1.0
+		var fore := -0.43 if i % 2 == 0 else 0.48
+		leg.position = Vector3(side*0.30,0.34 if kind != 2 else 0.48,fore)
+		leg.material_override = dark
+		root.add_child(leg)
+	if kind == 0:
+		# Brambleback boar: curved tusks and a ridge of thorn-like bristles.
+		for side in [-1.0,1.0]:
+			var tusk := MeshInstance3D.new()
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.012
+			tm.bottom_radius = 0.075
+			tm.height = 0.32
+			tusk.mesh = tm
+			tusk.position = Vector3(side*0.22,0.68,-0.88)
+			tusk.rotation.z = side*0.32
+			tusk.material_override = accent
+			root.add_child(tusk)
+		for j in range(5):
+			var bristle := MeshInstance3D.new()
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.14,0.28,0.12)
+			bristle.mesh = pm
+			bristle.position = Vector3(0,1.12,float(j)*0.20-0.32)
+			bristle.material_override = dark
+			root.add_child(bristle)
+	elif kind == 1:
+		# Moonhorn stag: branching antlers and a pale throat bib.
+		var bib := MeshInstance3D.new()
+		var bib_mesh := SphereMesh.new()
+		bib_mesh.radius = 0.20
+		bib.mesh = bib_mesh
+		bib.position = Vector3(0,0.74,-0.80)
+		bib.scale = Vector3(0.9,1.2,0.55)
+		bib.material_override = accent
+		root.add_child(bib)
+		for side in [-1.0,1.0]:
+			var antler := MeshInstance3D.new()
+			var am := CylinderMesh.new()
+			am.top_radius = 0.025
+			am.bottom_radius = 0.055
+			am.height = 0.72
+			antler.mesh = am
+			antler.position = Vector3(side*0.18,1.40,-0.62)
+			antler.rotation.z = side*0.30
+			antler.material_override = accent
+			root.add_child(antler)
+			for branch in range(2):
+				var tine := MeshInstance3D.new()
+				var tm := CylinderMesh.new()
+				tm.top_radius = 0.012
+				tm.bottom_radius = 0.035
+				tm.height = 0.30
+				tine.mesh = tm
+				tine.position = Vector3(side*(0.31+float(branch)*0.10),1.54+float(branch)*0.17,-0.62)
+				tine.rotation.z = side*0.85
+				tine.material_override = accent
+				root.add_child(tine)
+	else:
+		# Marsh strider: long neck, narrow head and broad splayed feet.
+		var neck := MeshInstance3D.new()
+		var nm := CylinderMesh.new()
+		nm.top_radius = 0.11
+		nm.bottom_radius = 0.16
+		nm.height = 0.72
+		neck.mesh = nm
+		neck.position = Vector3(0,1.22,-0.48)
+		neck.rotation.x = -0.22
+		neck.material_override = hide
+		root.add_child(neck)
+		for side in [-1.0,1.0]:
+			var toe := MeshInstance3D.new()
+			var tm := BoxMesh.new()
+			tm.size = Vector3(0.22,0.08,0.34)
+			toe.mesh = tm
+			toe.position = Vector3(side*0.30,0.08,-0.08)
+			toe.material_override = dark
+			root.add_child(toe)
 	return root
 
 
