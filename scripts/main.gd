@@ -12,6 +12,7 @@ var cloud_nodes: Array[Node3D] = []
 var firefly_nodes: Array[Node3D] = []
 var butterfly_nodes: Array[Node3D] = []
 var wildlife_nodes: Array[Node3D] = []
+var rabbit_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
 
 func _ready() -> void:
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_build_butterflies()
 	_build_landmarks()
 	_build_wildlife()
+	_build_rabbits()
 	_spawn_player()
 	_build_hud()
 
@@ -229,12 +231,25 @@ func _process(delta: float) -> void:
 		var gait := sin(phase) * 0.22
 		animal.position.x = animal.get_meta("home_x") + sin(phase * 0.32) * 0.55
 		animal.position.z = animal.get_meta("home_z") + cos(phase * 0.27) * 0.48
+		animal.position.y = _terrain_height(animal.position.x, animal.position.z)
 		animal.rotation.y = sin(phase * 0.32 + float(i)) * 0.32
 		animal.get_node("FrontLeftLeg").rotation.x = gait
 		animal.get_node("BackRightLeg").rotation.x = gait
 		animal.get_node("FrontRightLeg").rotation.x = -gait
 		animal.get_node("BackLeftLeg").rotation.x = -gait
 		animal.get_node("Head").rotation.x = sin(phase * 0.55) * 0.045
+
+
+	for i in range(rabbit_nodes.size()):
+		var rabbit := rabbit_nodes[i]
+		var phase := ambient_clock * 1.9 + float(i) * 1.7
+		var hop := pow(max(0.0, sin(phase)), 1.7)
+		rabbit.position.x = rabbit.get_meta("home_x") + sin(phase * 0.24) * 0.34
+		rabbit.position.z = rabbit.get_meta("home_z") + cos(phase * 0.29) * 0.30
+		rabbit.position.y = _terrain_height(rabbit.position.x, rabbit.position.z) + hop * 0.24
+		rabbit.rotation.y = sin(phase * 0.24 + float(i)) * 0.5
+		rabbit.get_node("EarLeft").rotation.z = -0.18 + sin(phase * 0.8) * 0.12
+		rabbit.get_node("EarRight").rotation.z = 0.18 - sin(phase * 0.8) * 0.12
 
 
 func _build_wildlife() -> void:
@@ -338,6 +353,85 @@ func _make_deer(index: int) -> Node3D:
 	tail.material_override = cream
 	deer.add_child(tail)
 	return deer
+
+
+func _build_rabbits() -> void:
+	var spots := [Vector2(-8.0, 14.0), Vector2(7.0, -16.0), Vector2(-18.0, -2.0), Vector2(19.0, 7.0), Vector2(3.0, 19.0), Vector2(-10.0, -18.0)]
+	for i in range(spots.size()):
+		var spot: Vector2 = spots[i]
+		var rabbit := _make_rabbit(i)
+		rabbit.position = Vector3(spot.x, _terrain_height(spot.x, spot.y), spot.y)
+		rabbit.set_meta("home_x", spot.x)
+		rabbit.set_meta("home_z", spot.y)
+		rabbit_nodes.append(rabbit)
+		world_root.add_child(rabbit)
+
+func _make_rabbit(index: int) -> Node3D:
+	var rabbit := Node3D.new()
+	rabbit.name = "MeadowRabbit_%02d" % index
+	var coats := [Color(0.72, 0.64, 0.51), Color(0.48, 0.38, 0.30), Color(0.82, 0.79, 0.70)]
+	var coat := _material(coats[index % coats.size()])
+	var pale := _material(Color(0.91, 0.82, 0.76))
+	var dark := _material(Color(0.16, 0.12, 0.10))
+	var body := MeshInstance3D.new()
+	var body_mesh := SphereMesh.new()
+	body_mesh.radius = 0.27
+	body_mesh.height = 0.48
+	body_mesh.radial_segments = 9
+	body_mesh.rings = 5
+	body.mesh = body_mesh
+	body.position = Vector3(0, 0.30, 0.08)
+	body.scale = Vector3(1.0, 0.88, 1.25)
+	body.material_override = coat
+	rabbit.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.19
+	head_mesh.height = 0.34
+	head_mesh.radial_segments = 9
+	head_mesh.rings = 5
+	head.mesh = head_mesh
+	head.position = Vector3(0, 0.43, -0.22)
+	head.material_override = coat
+	rabbit.add_child(head)
+	for side in [-1.0, 1.0]:
+		var ear := MeshInstance3D.new()
+		ear.name = "EarLeft" if side < 0.0 else "EarRight"
+		var ear_mesh := CapsuleMesh.new()
+		ear_mesh.radius = 0.055
+		ear_mesh.height = 0.38
+		ear_mesh.radial_segments = 7
+		ear_mesh.rings = 4
+		ear.mesh = ear_mesh
+		ear.position = Vector3(side * 0.10, 0.68, -0.23)
+		ear.rotation.z = side * 0.18
+		ear.material_override = pale
+		rabbit.add_child(ear)
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.026
+		eye_mesh.height = 0.04
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.145, 0.46, -0.37)
+		eye.material_override = dark
+		rabbit.add_child(eye)
+	var nose := MeshInstance3D.new()
+	var nose_mesh := SphereMesh.new()
+	nose_mesh.radius = 0.045
+	nose_mesh.height = 0.055
+	nose.mesh = nose_mesh
+	nose.position = Vector3(0, 0.36, -0.39)
+	nose.material_override = pale
+	rabbit.add_child(nose)
+	var tail := MeshInstance3D.new()
+	var tail_mesh := SphereMesh.new()
+	tail_mesh.radius = 0.10
+	tail_mesh.height = 0.14
+	tail.mesh = tail_mesh
+	tail.position = Vector3(0, 0.30, 0.39)
+	tail.material_override = pale
+	rabbit.add_child(tail)
+	return rabbit
 
 func _build_flora_details() -> void:
 	# Small shrubs and fern-like plants break up repeated silhouettes.
