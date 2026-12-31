@@ -2946,7 +2946,7 @@ func _build_pond_life() -> void:
 			skater.add_child(leg)
 		var sx := 8.2 + float(i) * 1.25
 		var sz := 4.5 + float(i % 2) * 0.8
-		var water_y := _terrain_height(sx, sz) + 0.29
+		var water_y := _terrain_height(10.0, 5.0) + 0.16
 		skater.position = Vector3(sx, water_y, sz)
 		skater.set_meta("home_position", Vector3(sx, water_y, sz))
 		skater.set_meta("water_y", water_y)
