@@ -73,5 +73,9 @@ La primera muestra visual incorpora seis criaturas fantásticas con siluetas, ma
 Los seis prototipos tienen movimiento ambiental ligero y posiciones de referencia. Por ahora son modelos visuales: no tienen IA de combate, navegación, daño, botín, niveles ni comportamiento de grupo. El catálogo se plantea como base ampliable con variantes por región, edad/tamaño, rareza y afinidades elementales, sin repetir simplemente el mismo modelo con otro color.
 
 
+
+### Nuevas criaturas visuales del Valle Esmeralda
+Se añadieron cuatro prototipos ambientales distintos: Saltahoja (pequeña criatura saltadora), Cortezudo (ser de corteza), Polilla de Rocío (insecto de alas anchas) y Cangrejo de Guijarros (habitante de ribera con pinzas asimétricas). Sus IDs están definidos en la escena y sus movimientos son ambientales. No se consideran enemigos funcionales ni disponen todavía de IA, combate, interacción o recompensas.
+
 ## Bestiario ampliado
 La guía `docs/CREATURE_BESTIARY.md` reúne familias adicionales de criaturas, siluetas, hábitats, animaciones distintivas, efectos y un plan de producción. Sus 18 conceptos nuevos son diseño pendiente; no deben contabilizarse como modelos implementados. El documento identifica por separado los seis prototipos visuales que sí están presentes en la escena.
