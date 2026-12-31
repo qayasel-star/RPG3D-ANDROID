@@ -253,6 +253,20 @@ func _process(delta: float) -> void:
 		butterfly.get_node("LeftWing").rotation.y = wing_flap
 		butterfly.get_node("RightWing").rotation.y = -wing_flap
 
+	for i in range(village_npcs.size()):
+		var villager := village_npcs[i]
+		var phase := ambient_clock * 0.72 + float(i) * 1.31
+		villager.rotation.y = sin(phase * 0.48) * 0.045
+		var left_arm := villager.get_node_or_null("LeftArm")
+		var right_arm := villager.get_node_or_null("RightArm")
+		if left_arm:
+			left_arm.rotation.x = sin(phase) * 0.035
+		if right_arm:
+			right_arm.rotation.x = -sin(phase * 0.91) * 0.035
+		var head := villager.get_node_or_null("Head")
+		if head:
+			head.rotation.y = sin(phase * 0.37) * 0.07
+
 	for i in range(wildlife_nodes.size()):
 		var animal := wildlife_nodes[i]
 		var phase := ambient_clock * 1.35 + float(i) * 2.15
@@ -454,6 +468,7 @@ func _build_greenhollow_hamlet() -> void:
 	_add_hamlet_npc("Oren", "Aprendiz de guardia", Vector3(-12.2, 0.0, 2.8), Color(0.30, 0.39, 0.42), Color(0.72, 0.75, 0.66))
 	_build_hamlet_market_stall()
 	_build_hamlet_garden()
+	_build_hamlet_furniture()
 
 func _make_hamlet_house(spot: Vector2, variant: int) -> void:
 	var house := Node3D.new()
@@ -531,6 +546,7 @@ func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_c
 		arm_mesh.top_radius = 0.075
 		arm_mesh.bottom_radius = 0.09
 		arm_mesh.height = 0.62
+		arm.name = "LeftArm" if side < 0.0 else "RightArm"
 		arm.mesh = arm_mesh
 		arm.position = Vector3(side * 0.34, 0.91, 0)
 		arm.rotation.z = side * -0.16
@@ -647,6 +663,78 @@ func _build_hamlet_garden() -> void:
 	border.material_override = _material(Color(0.30, 0.21, 0.13))
 	garden.add_child(border)
 	world_root.add_child(garden)
+
+func _build_hamlet_furniture() -> void:
+	# Benches, barrels and warm lanterns give the village square a lived-in silhouette.
+	var wood := _material(Color(0.34, 0.23, 0.15))
+	var iron := _material(Color(0.24, 0.27, 0.25))
+	for p in [Vector2(-13.8, -5.2), Vector2(-10.1, 0.1)]:
+		var bench := Node3D.new()
+		bench.position = Vector3(p.x, _terrain_height(p.x, p.y), p.y)
+		for z in [-0.18, 0.18]:
+			var seat_leg := MeshInstance3D.new()
+			var leg_mesh := BoxMesh.new()
+			leg_mesh.size = Vector3(0.10, 0.48, 0.10)
+			seat_leg.mesh = leg_mesh
+			seat_leg.position = Vector3(0, 0.24, z)
+			seat_leg.material_override = iron
+			bench.add_child(seat_leg)
+		var seat := MeshInstance3D.new()
+		var seat_mesh := BoxMesh.new()
+		seat_mesh.size = Vector3(1.15, 0.12, 0.48)
+		seat.mesh = seat_mesh
+		seat.position.y = 0.51
+		seat.material_override = wood
+		bench.add_child(seat)
+		var back := MeshInstance3D.new()
+		var back_mesh := BoxMesh.new()
+		back_mesh.size = Vector3(1.15, 0.48, 0.10)
+		back.mesh = back_mesh
+		back.position = Vector3(0, 0.78, -0.20)
+		back.material_override = wood
+		bench.add_child(back)
+		world_root.add_child(bench)
+	for p in [Vector2(-16.6, -5.0), Vector2(-9.2, 2.5)]:
+		var barrel := MeshInstance3D.new()
+		var barrel_mesh := CylinderMesh.new()
+		barrel_mesh.top_radius = 0.32
+		barrel_mesh.bottom_radius = 0.38
+		barrel_mesh.height = 0.68
+		barrel.mesh = barrel_mesh
+		barrel.position = Vector3(p.x, _terrain_height(p.x, p.y) + 0.34, p.y)
+		barrel.material_override = wood
+		world_root.add_child(barrel)
+	for p in [Vector2(-16.9, -5.2), Vector2(-9.4, -1.0), Vector2(-12.0, 4.0)]:
+		var lamp := Node3D.new()
+		lamp.position = Vector3(p.x, _terrain_height(p.x, p.y), p.y)
+		var pole := MeshInstance3D.new()
+		var pole_mesh := CylinderMesh.new()
+		pole_mesh.top_radius = 0.055
+		pole_mesh.bottom_radius = 0.075
+		pole_mesh.height = 2.15
+		pole.mesh = pole_mesh
+		pole.position.y = 1.07
+		pole.material_override = wood
+		lamp.add_child(pole)
+		var lantern := MeshInstance3D.new()
+		var lantern_mesh := BoxMesh.new()
+		lantern_mesh.size = Vector3(0.34, 0.42, 0.34)
+		lantern.mesh = lantern_mesh
+		lantern.position.y = 2.20
+		var glow_mat := StandardMaterial3D.new()
+		glow_mat.albedo_color = Color(1.0, 0.68, 0.28)
+		glow_mat.emission_enabled = true
+		glow_mat.emission = Color(1.0, 0.48, 0.16)
+		glow_mat.emission_energy_multiplier = 1.2
+		lantern.material_override = glow_mat
+		lamp.add_child(lantern)
+		var light := OmniLight3D.new()
+		light.position.y = 2.20
+		light.light_color = Color(1.0, 0.67, 0.35)
+		light.light_energy = 0.48
+		light.omni_range = 4.2
+		lamp.add_child(light)
+		world_root.add_child(lamp)
 
 func _build_wildlife() -> void:
 	# Small stylized deer make the clearing feel inhabited; movement is ambient only.
