@@ -20,6 +20,7 @@ var ambient_motes: Array[Node3D] = []
 var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
+var fish_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
 var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_build_terrain()
 	_build_path()
 	_build_pond()
+	_build_pond_life()
 	_build_forest()
 	_build_flora_details()
 	_build_resource_visuals()
@@ -371,6 +373,22 @@ func _process(delta: float) -> void:
 		bird.get_node("WingLeft").rotation.z = flap
 		bird.get_node("WingRight").rotation.z = -flap
 
+
+	for i in range(fish_nodes.size()):
+		var fish := fish_nodes[i]
+		var phase := ambient_clock * float(fish.get_meta("swim_rate")) + float(i) * 1.37
+		var radius_x := float(fish.get_meta("radius_x"))
+		var radius_z := float(fish.get_meta("radius_z"))
+		fish.position.x = fish.get_meta("center_x") + cos(phase) * radius_x
+		fish.position.z = fish.get_meta("center_z") + sin(phase) * radius_z
+		fish.position.y = fish.get_meta("water_y") + sin(phase * 2.1) * 0.045
+		fish.rotation.y = -phase + PI * 0.5
+		var tail := fish.get_node_or_null("Tail")
+		if tail:
+			tail.rotation.y = sin(phase * 5.5) * 0.42
+		var fin := fish.get_node_or_null("DorsalFin")
+		if fin:
+			fin.rotation.z = sin(phase * 2.0) * 0.06
 
 	for i in range(ambient_motes.size()):
 		var mote := ambient_motes[i]
@@ -2659,3 +2677,62 @@ func _make_resource_visual(kind: String, tint: Color, index: int) -> Node3D:
 			root.add_child(cap)
 	return root
 
+
+
+func _build_pond_life() -> void:
+	# Small fish add motion and scale cues beneath the pond surface.
+	var entries := [
+		{"color": Color(0.88, 0.62, 0.31), "x": 9.2, "z": 4.4, "rx": 0.72, "rz": 0.42, "rate": 0.72},
+		{"color": Color(0.46, 0.68, 0.72), "x": 10.8, "z": 5.5, "rx": 0.82, "rz": 0.48, "rate": 0.58},
+		{"color": Color(0.72, 0.76, 0.53), "x": 9.8, "z": 5.8, "rx": 0.55, "rz": 0.32, "rate": 0.86},
+		{"color": Color(0.67, 0.49, 0.72), "x": 10.4, "z": 4.1, "rx": 0.64, "rz": 0.36, "rate": 0.66}
+	]
+	for i in range(entries.size()):
+		var data: Dictionary = entries[i]
+		var fish := Node3D.new()
+		fish.name = "PondFish_%02d" % i
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.19 if i % 2 == 0 else 0.16
+		body_mesh.height = body_mesh.radius * 1.55
+		body_mesh.radial_segments = 10
+		body_mesh.rings = 6
+		body.mesh = body_mesh
+		body.scale = Vector3(1.45, 0.82, 0.82)
+		body.material_override = _material(data["color"])
+		fish.add_child(body)
+		var tail := MeshInstance3D.new()
+		var tail_mesh := PrismMesh.new()
+		tail_mesh.size = Vector3(0.24, 0.25, 0.07)
+		tail.mesh = tail_mesh
+		tail.name = "Tail"
+		tail.position.x = -0.28
+		tail.rotation.z = PI * 0.5
+		tail.material_override = _material(data["color"].darkened(0.16))
+		fish.add_child(tail)
+		var dorsal := MeshInstance3D.new()
+		var dorsal_mesh := PrismMesh.new()
+		dorsal_mesh.size = Vector3(0.16, 0.12, 0.05)
+		dorsal.mesh = dorsal_mesh
+		dorsal.name = "DorsalFin"
+		dorsal.position.y = 0.13
+		dorsal.material_override = _material(data["color"].darkened(0.10))
+		fish.add_child(dorsal)
+		for side in [-1.0, 1.0]:
+			var eye := MeshInstance3D.new()
+			var eye_mesh := SphereMesh.new()
+			eye_mesh.radius = 0.025
+			eye_mesh.height = 0.05
+			eye.mesh = eye_mesh
+			eye.position = Vector3(0.16, 0.025, side * 0.105)
+			eye.material_override = _material(Color(0.08, 0.10, 0.12))
+			fish.add_child(eye)
+		fish.set_meta("center_x", float(data["x"]))
+		fish.set_meta("center_z", float(data["z"]))
+		fish.set_meta("water_y", _terrain_height(float(data["x"]), float(data["z"])) + 0.18)
+		fish.set_meta("radius_x", float(data["rx"]))
+		fish.set_meta("radius_z", float(data["rz"]))
+		fish.set_meta("swim_rate", float(data["rate"]))
+		fish.position = Vector3(float(data["x"]), float(fish.get_meta("water_y")), float(data["z"]))
+		world_root.add_child(fish)
+		fish_nodes.append(fish)
