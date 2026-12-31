@@ -372,6 +372,18 @@ func _process(delta: float) -> void:
 		if wing_l and wing_r:
 			wing_l.rotation.z = sin(ambient_clock * 13.0 + float(i)) * 0.62
 			wing_r.rotation.z = -sin(ambient_clock * 13.0 + float(i)) * 0.62
+		for leg_index in range(6):
+			var crab_leg := critter.get_node_or_null("Leg%d" % leg_index)
+			if crab_leg:
+				var side_phase := ambient_clock * 5.2 + float(leg_index % 3) * 1.35
+				crab_leg.rotation.x = sin(side_phase) * 0.16
+				crab_leg.rotation.z = (-0.65 if leg_index < 3 else 0.65) + cos(side_phase) * 0.10
+		var claw_l := critter.get_node_or_null("ClawLeft")
+		var claw_r := critter.get_node_or_null("ClawRight")
+		if claw_l:
+			claw_l.rotation.x = sin(phase * 1.8) * 0.10
+		if claw_r:
+			claw_r.rotation.x = -sin(phase * 1.8) * 0.13
 
 	for i in range(farm_birds.size()):
 		var chicken := farm_birds[i]
@@ -685,6 +697,7 @@ func _make_small_creature(kind: int, tint: Color, index: int) -> Node3D:
 		root.add_child(shell)
 		for j in range(6):
 			var leg := MeshInstance3D.new()
+			leg.name = "Leg%d" % j
 			var lm := CylinderMesh.new()
 			lm.top_radius = 0.025
 			lm.bottom_radius = 0.045
@@ -697,6 +710,7 @@ func _make_small_creature(kind: int, tint: Color, index: int) -> Node3D:
 			root.add_child(leg)
 		for side in [-1.0,1.0]:
 			var claw := MeshInstance3D.new()
+			claw.name = "ClawLeft" if side < 0.0 else "ClawRight"
 			var cm := SphereMesh.new()
 			cm.radius = 0.14 if side < 0.0 else 0.20
 			claw.mesh = cm
