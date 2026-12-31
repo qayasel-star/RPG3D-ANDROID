@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode world_vertex_coords, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 uniform vec4 leaf_color : source_color = vec4(0.17, 0.39, 0.22, 1.0);
 uniform float wind_strength = 0.10;
@@ -14,7 +14,7 @@ void vertex() {
     VERTEX.z += cos(TIME * wind_speed * 0.72 + world_pos.z) * wind_strength * 0.45 * height_factor;
 }
 void fragment() {
-    float variation = sin(WORLD_POSITION.x * 3.0 + WORLD_POSITION.z * 2.0) * color_variation;
+    float variation = sin(VERTEX.x * 3.0 + VERTEX.z * 2.0) * color_variation;
     ALBEDO = leaf_color.rgb * (0.92 + variation);
     ROUGHNESS = 0.88;
 }
