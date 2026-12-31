@@ -928,6 +928,10 @@ func _make_hamlet_house(spot: Vector2, variant: int) -> void:
 	house.rotation.y = [0.22, -0.35, 0.68][variant]
 	var wall := _material([Color(0.57, 0.43, 0.30), Color(0.48, 0.39, 0.30), Color(0.61, 0.49, 0.34)][variant])
 	var roof_mat := _material([Color(0.30, 0.20, 0.16), Color(0.34, 0.24, 0.19), Color(0.27, 0.25, 0.19)][variant])
+	var timber := _material(Color(0.25, 0.16, 0.10))
+	var stone := _material(Color(0.34, 0.34, 0.30))
+	var trim := _material(Color(0.70, 0.57, 0.39))
+	var glass := _material(Color(0.88, 0.65, 0.34))
 	var body := MeshInstance3D.new()
 	var body_mesh := BoxMesh.new()
 	body_mesh.size = Vector3(2.6, 1.8, 2.2)
@@ -942,23 +946,51 @@ func _make_hamlet_house(spot: Vector2, variant: int) -> void:
 	roof.position.y = 2.35
 	roof.material_override = roof_mat
 	house.add_child(roof)
+	# A low stone plinth visually anchors each cottage to the terrain.
+	for side in [-1.0, 1.0]:
+		_add_house_detail(house, "StoneFoundation", Vector3(0.18, 0.34, 2.18), Vector3(side * 1.22, 0.20, 0.0), stone)
+		_add_house_detail(house, "FrontFoundation", Vector3(2.42, 0.34, 0.16), Vector3(0.0, 0.20, -1.04), stone)
+	# Exposed timber at the eaves and gable ends breaks up the broad roof silhouette.
+	for side in [-1.0, 1.0]:
+		_add_house_detail(house, "EaveBeam", Vector3(0.13, 0.16, 2.55), Vector3(side * 1.42, 1.93, 0.0), timber)
+	_add_house_detail(house, "FrontGableBeam", Vector3(2.85, 0.12, 0.12), Vector3(0.0, 2.05, -1.17), timber)
+	_add_house_detail(house, "DoorLintel", Vector3(0.72, 0.13, 0.12), Vector3(0.0, 1.20, -1.20), timber)
+	_add_house_detail(house, "DoorFrameLeft", Vector3(0.11, 1.22, 0.12), Vector3(-0.30, 0.60, -1.20), trim)
+	_add_house_detail(house, "DoorFrameRight", Vector3(0.11, 1.22, 0.12), Vector3(0.30, 0.60, -1.20), trim)
 	var door := MeshInstance3D.new()
 	var door_mesh := BoxMesh.new()
 	door_mesh.size = Vector3(0.48, 1.12, 0.08)
 	door.mesh = door_mesh
 	door.position = Vector3(0.0, 0.56, -1.14)
-	door.material_override = _material(Color(0.22, 0.14, 0.09))
+	door.material_override = timber
 	house.add_child(door)
-	var window_mat := _material(Color(0.88, 0.65, 0.34))
+	_add_house_detail(house, "DoorHandle", Vector3(0.055, 0.055, 0.035), Vector3(0.16, 0.57, -1.205), trim)
 	for side in [-1.0, 1.0]:
 		var window := MeshInstance3D.new()
 		var window_mesh := BoxMesh.new()
 		window_mesh.size = Vector3(0.38, 0.34, 0.07)
 		window.mesh = window_mesh
 		window.position = Vector3(side * 0.82, 1.05, -1.15)
-		window.material_override = window_mat
+		window.material_override = glass
 		house.add_child(window)
+		# Window casing and hinged shutters make the three homes less generic.
+		_add_house_detail(house, "WindowTopFrame", Vector3(0.52, 0.08, 0.10), Vector3(side * 0.82, 1.27, -1.20), trim)
+		_add_house_detail(house, "WindowBottomFrame", Vector3(0.52, 0.08, 0.10), Vector3(side * 0.82, 0.83, -1.20), trim)
+		_add_house_detail(house, "WindowLeftFrame", Vector3(0.08, 0.48, 0.10), Vector3(side * 0.58, 1.05, -1.20), trim)
+		_add_house_detail(house, "WindowRightFrame", Vector3(0.08, 0.48, 0.10), Vector3(side * 1.06, 1.05, -1.20), trim)
+		for shutter_side in [-1.0, 1.0]:
+			_add_house_detail(house, "WoodenShutter", Vector3(0.13, 0.40, 0.08), Vector3(side * 0.82 + shutter_side * 0.31, 1.05, -1.19), timber)
 	world_root.add_child(house)
+
+func _add_house_detail(parent: Node3D, detail_name: String, detail_size: Vector3, detail_position: Vector3, detail_material: Material) -> void:
+	var detail := MeshInstance3D.new()
+	detail.name = detail_name
+	var mesh := BoxMesh.new()
+	mesh.size = detail_size
+	detail.mesh = mesh
+	detail.position = detail_position
+	detail.material_override = detail_material
+	parent.add_child(detail)
 
 func _add_hamlet_npc(npc_name: String, role: String, ground_pos: Vector3, coat_color: Color, trim_color: Color) -> void:
 	var npc := Node3D.new()
