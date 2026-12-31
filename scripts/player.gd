@@ -89,13 +89,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.keycode:
-		KEY_I:
+		KEY_1:
 			play_visual_skill(0)
-		KEY_O:
+		KEY_2:
 			play_visual_skill(1)
-		KEY_P:
+		KEY_3:
 			play_visual_skill(2)
-		KEY_K:
+		KEY_4:
 			play_visual_skill(3)
 
 
