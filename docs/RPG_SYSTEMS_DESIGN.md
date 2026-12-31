@@ -2,6 +2,9 @@
 
 Este documento fija la dirección de diseño para que los sistemas futuros encajen con el mundo, la interfaz y los recursos visuales existentes. No declara implementadas mecánicas que todavía son solo diseño.
 
+## Dirección narrativa
+La historia y su estructura modular se especifican en `docs/STORY_CHRONICLES.md`. El mundo debe admitir capítulos y regiones añadidos posteriormente sin reescribir el contenido ya publicado.
+
 ## Bucle principal de juego
 1. Explorar el valle y descubrir puntos de interés.
 2. Hablar con NPC y aceptar objetivos.
