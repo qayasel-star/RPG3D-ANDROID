@@ -14,7 +14,7 @@ El mundo se ampliará desde el Valle Esmeralda mediante regiones conectadas, ase
 Las subzonas se distinguen por paleta de suelo, densidad y silueta de vegetación, recursos, fauna y puntos de interés. Evitar fronteras artificiales duras: los biomas deben mezclarse mediante franjas de transición.
 
 ### Aldea Greenhollow
-Pequeño asentamiento de inicio junto a la pradera, con tres casas, pozo, tablón de avisos, puesto de mercado, huerto y residentes. Es un punto de orientación y descanso narrativo, no una ciudad completa.
+Pequeño asentamiento de inicio junto a la pradera, con tres casas, pozo, tablón de avisos, puesto de mercado, huerto, bancos, barriles, faroles cálidos y residentes. Es un punto de orientación y descanso narrativo, no una ciudad completa.
 
 NPC visuales de la primera aldea:
 - **Maela — Guardiana del valle:** introduce el misterio y protege a los habitantes.
@@ -23,7 +23,7 @@ NPC visuales de la primera aldea:
 - **Eldo — Artesano:** futuro punto de acceso a reparaciones y fabricación.
 - **Nima — Vecina:** aporta vida cotidiana y encargos locales.
 
-Los ocho NPC tienen variaciones de vestuario y accesorios según su oficio (hombreras de guardia, mochila de cartógrafo, bolsa de herborista, delantal de artesano, capucha de comerciante). En esta capa los NPC son modelos visuales con nombre, rol e ID estable. Aún no tienen navegación, rutinas, diálogos, comercio, misiones ni interacción funcional.
+Los ocho NPC incorporan microanimaciones ambientales de reposo y variaciones de vestuario y accesorios según su oficio (hombreras de guardia, mochila de cartógrafo, bolsa de herborista, delantal de artesano, capucha de comerciante). En esta capa los NPC son modelos visuales con nombre, rol e ID estable. Aún no tienen navegación, rutinas, diálogos, comercio, misiones ni interacción funcional.
 
 ## Red de asentamientos a desarrollar
 Las siguientes ubicaciones son objetivos de diseño y no se consideran implementadas:
