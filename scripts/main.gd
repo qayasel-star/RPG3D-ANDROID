@@ -26,6 +26,7 @@ var dragonfly_nodes: Array[Node3D] = []
 var water_skater_nodes: Array[Node3D] = []
 var frog_nodes: Array[Node3D] = []
 var tadpole_nodes: Array[Node3D] = []
+var lily_nodes: Array[Node3D] = []
 var resource_visual_nodes: Array[Node3D] = []
 var village_npcs: Array[Node3D] = []
 var ambient_clock := 0.0
@@ -460,6 +461,16 @@ func _process(delta: float) -> void:
 		var tail := tadpole.get_node_or_null("Tail")
 		if tail:
 			tail.rotation.y = sin(phase * 5.0) * 0.55
+
+	for i in range(lily_nodes.size()):
+		var lily := lily_nodes[i]
+		var phase := ambient_clock * 0.72 + float(i) * 1.4
+		lily.rotation.y += delta * 0.025
+		lily.rotation.z = sin(phase) * 0.025
+		lily.position.y = float(lily.get_meta("water_y")) + sin(phase * 1.5) * 0.012
+		var bloom := lily.get_node_or_null("Bloom")
+		if bloom:
+			bloom.scale = Vector3.ONE * (0.96 + sin(phase * 1.8) * 0.035)
 
 	for i in range(ambient_motes.size()):
 		var mote := ambient_motes[i]
@@ -3091,3 +3102,45 @@ func _build_pond_life() -> void:
 		tadpole.set_meta("swim_rate", 0.65 + float(i) * 0.08)
 		world_root.add_child(tadpole)
 		tadpole_nodes.append(tadpole)
+
+	# Floating lily pads soften the pond silhouette and frame the wildlife.
+	for i in range(6):
+		var lily := Node3D.new()
+		lily.name = "PondLily_%02d" % i
+		var pad := MeshInstance3D.new()
+		var pad_mesh := CylinderMesh.new()
+		pad_mesh.top_radius = 0.34 + float(i % 3) * 0.035
+		pad_mesh.bottom_radius = pad_mesh.top_radius
+		pad_mesh.height = 0.035
+		pad_mesh.radial_segments = 12
+		pad.mesh = pad_mesh
+		pad.material_override = _material(Color(0.24 + float(i % 2) * 0.05, 0.48, 0.28))
+		lily.add_child(pad)
+		var notch := MeshInstance3D.new()
+		var notch_mesh := BoxMesh.new()
+		notch_mesh.size = Vector3(0.13, 0.045, 0.20)
+		notch.mesh = notch_mesh
+		notch.position = Vector3(0.0, 0.008, 0.28)
+		notch.rotation.x = -0.18
+		notch.material_override = _material(Color(0.12, 0.25, 0.16))
+		lily.add_child(notch)
+		if i % 2 == 0:
+			var bloom := MeshInstance3D.new()
+			var bloom_mesh := SphereMesh.new()
+			bloom_mesh.radius = 0.12
+			bloom_mesh.height = 0.10
+			bloom.mesh = bloom_mesh
+			bloom.name = "Bloom"
+			bloom.position.y = 0.075
+			bloom.material_override = _material(Color(0.92, 0.79, 0.70) if i == 0 else Color(0.86, 0.73, 0.89))
+			lily.add_child(bloom)
+		var angle := float(i) * 2.399
+		var lx := 10.0 + cos(angle) * (1.25 + float(i % 2) * 0.55)
+		var lz := 5.0 + sin(angle) * (0.78 + float(i % 3) * 0.18)
+		var water_y := _terrain_height(10.0, 5.0) + 0.17
+		lily.position = Vector3(lx, water_y, lz)
+		lily.rotation.y = angle
+		lily.set_meta("water_y", water_y)
+		lily.set_meta("display_name", "Nenúfar de la laguna")
+		world_root.add_child(lily)
+		lily_nodes.append(lily)
