@@ -14,6 +14,7 @@ var butterfly_nodes: Array[Node3D] = []
 var wildlife_nodes: Array[Node3D] = []
 var rabbit_nodes: Array[Node3D] = []
 var bird_nodes: Array[Node3D] = []
+var farm_birds: Array[Node3D] = []
 var ambient_motes: Array[Node3D] = []
 var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_build_wildlife()
 	_build_rabbits()
 	_build_birds()
+	_build_farm_birds()
 	_build_ambient_particles()
 	_spawn_player()
 	_build_hud()
@@ -293,6 +295,20 @@ func _process(delta: float) -> void:
 		rabbit.get_node("EarLeft").rotation.z = -0.18 + sin(phase * 0.8) * 0.12
 		rabbit.get_node("EarRight").rotation.z = 0.18 - sin(phase * 0.8) * 0.12
 
+
+	for i in range(farm_birds.size()):
+		var chicken := farm_birds[i]
+		var phase := ambient_clock * 1.15 + float(i) * 1.9
+		chicken.position.x = chicken.get_meta("home_x") + sin(phase * 0.31) * 0.24
+		chicken.position.z = chicken.get_meta("home_z") + cos(phase * 0.27) * 0.20
+		chicken.position.y = _terrain_height(chicken.position.x, chicken.position.z)
+		chicken.rotation.y = sin(phase * 0.31 + float(i)) * 0.38
+		var head := chicken.get_node_or_null("Head")
+		if head:
+			head.rotation.x = max(0.0, sin(phase * 1.7)) * 0.48
+		var wing := chicken.get_node_or_null("Wing")
+		if wing:
+			wing.rotation.z = sin(phase * 2.1) * 0.10
 
 	for i in range(bird_nodes.size()):
 		var bird := bird_nodes[i]
@@ -917,6 +933,80 @@ func _make_rabbit(index: int) -> Node3D:
 	rabbit.add_child(tail)
 	return rabbit
 
+
+func _build_farm_birds() -> void:
+	# A compact flock around the village garden; simple meshes keep Android cost low.
+	var spots := [Vector2(-14.2, -1.8), Vector2(-15.0, -2.6), Vector2(-13.5, -3.0), Vector2(-11.8, -1.9), Vector2(-12.7, -0.8)]
+	for i in range(spots.size()):
+		var p: Vector2 = spots[i]
+		var chicken := Node3D.new()
+		chicken.name = "GreenhollowHen_%02d" % i
+		chicken.position = Vector3(p.x, _terrain_height(p.x, p.y), p.y)
+		chicken.set_meta("home_x", p.x)
+		chicken.set_meta("home_z", p.y)
+		var feather_colors := [Color(0.91, 0.87, 0.76), Color(0.58, 0.34, 0.20), Color(0.78, 0.72, 0.61)]
+		var feather := _material(feather_colors[i % feather_colors.size()])
+		var red := _material(Color(0.72, 0.18, 0.12))
+		var beak_mat := _material(Color(0.91, 0.63, 0.18))
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.25
+		body_mesh.height = 0.43
+		body_mesh.radial_segments = 8
+		body_mesh.rings = 4
+		body.mesh = body_mesh
+		body.scale = Vector3(1.0, 0.88, 1.2)
+		body.position.y = 0.34
+		body.material_override = feather
+		chicken.add_child(body)
+		var head := MeshInstance3D.new()
+		head.name = "Head"
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.14
+		head_mesh.height = 0.25
+		head_mesh.radial_segments = 8
+		head_mesh.rings = 4
+		head.mesh = head_mesh
+		head.position = Vector3(0, 0.53, -0.23)
+		head.material_override = feather
+		chicken.add_child(head)
+		var comb := MeshInstance3D.new()
+		var comb_mesh := SphereMesh.new()
+		comb_mesh.radius = 0.07
+		comb_mesh.height = 0.12
+		comb.mesh = comb_mesh
+		comb.position = Vector3(0, 0.69, -0.23)
+		comb.material_override = red
+		chicken.add_child(comb)
+		var beak := MeshInstance3D.new()
+		var beak_mesh := PrismMesh.new()
+		beak_mesh.size = Vector3(0.12, 0.09, 0.15)
+		beak.mesh = beak_mesh
+		beak.position = Vector3(0, 0.51, -0.37)
+		beak.material_override = beak_mat
+		chicken.add_child(beak)
+		var wing := MeshInstance3D.new()
+		wing.name = "Wing"
+		var wing_mesh := SphereMesh.new()
+		wing_mesh.radius = 0.15
+		wing_mesh.height = 0.25
+		wing.mesh = wing_mesh
+		wing.scale = Vector3(0.55, 0.85, 1.1)
+		wing.position = Vector3(0.19, 0.38, 0.02)
+		wing.material_override = feather
+		chicken.add_child(wing)
+		for side in [-1.0, 1.0]:
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CylinderMesh.new()
+			leg_mesh.top_radius = 0.025
+			leg_mesh.bottom_radius = 0.022
+			leg_mesh.height = 0.20
+			leg.mesh = leg_mesh
+			leg.position = Vector3(side * 0.10, 0.10, 0.0)
+			leg.material_override = beak_mat
+			chicken.add_child(leg)
+		farm_birds.append(chicken)
+		world_root.add_child(chicken)
 
 func _build_birds() -> void:
 	# A small flock circles high above the valley to add distant movement.
