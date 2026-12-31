@@ -223,8 +223,8 @@ func _add_disc(pos: Vector3, radius: float, color: Color, segments: int, stretch
 		var a1 := TAU * float(i) / segments
 		var a2 := TAU * float(i + 1) / segments
 		st.add_vertex(Vector3.ZERO)
-		st.add_vertex(Vector3(cos(a1) * radius * stretch.x, 0, sin(a1) * radius * stretch.y))
 		st.add_vertex(Vector3(cos(a2) * radius * stretch.x, 0, sin(a2) * radius * stretch.y))
+		st.add_vertex(Vector3(cos(a1) * radius * stretch.x, 0, sin(a1) * radius * stretch.y))
 	st.generate_normals()
 	var disc := MeshInstance3D.new()
 	disc.mesh = st.commit()
