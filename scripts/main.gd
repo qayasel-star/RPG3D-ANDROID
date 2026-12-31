@@ -205,6 +205,17 @@ func _build_forest() -> void:
 			var rock := _make_rock(randf_range(0.45, 0.9))
 			rock.position = Vector3(x, _terrain_height(x, z), z)
 			world_root.add_child(rock)
+	# Dense low shrubs and fern-like bushes break up repeated ground silhouettes.
+	for i in range(26):
+		var x := randf_range(-21.0, 21.0)
+		var z := randf_range(-21.0, 21.0)
+		if Vector2(x, z).length() < 6.0 or Vector2(x - 10.0, z - 5.0).length() < 5.4:
+			continue
+		var shrub := _make_shrub(i)
+		shrub.position = Vector3(x, _terrain_height(x, z), z)
+		shrub.rotation.y = randf_range(0.0, TAU)
+		shrub.scale = Vector3.ONE * randf_range(0.72, 1.18)
+		world_root.add_child(shrub)
 
 func _process(delta: float) -> void:
 	ambient_clock += delta
@@ -799,31 +810,59 @@ func _add_tree(pos: Vector3, tree_scale: float) -> void:
 	var tree := Node3D.new()
 	tree.position = pos
 	tree.scale = Vector3.ONE * tree_scale
+	var species := randi() % 3
+	var trunk_height := [2.25, 2.75, 2.05][species]
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
-	trunk_mesh.top_radius = 0.16
-	trunk_mesh.bottom_radius = 0.27
-	trunk_mesh.height = 2.1
+	trunk_mesh.top_radius = 0.13 if species == 2 else 0.16
+	trunk_mesh.bottom_radius = 0.25 if species != 1 else 0.30
+	trunk_mesh.height = trunk_height
 	trunk.mesh = trunk_mesh
-	trunk.position.y = 1.05
-	trunk.material_override = _material(Color(0.30, 0.19, 0.12))
+	trunk.position.y = trunk_height * 0.5
+	trunk.rotation.z = randf_range(-0.045, 0.045)
+	trunk.material_override = _material([Color(0.30, 0.19, 0.12), Color(0.34, 0.22, 0.14), Color(0.25, 0.18, 0.13)][species])
 	tree.add_child(trunk)
-	for j in range(3):
+	var crown_count := 4 if species == 1 else 3
+	for j in range(crown_count):
 		var crown := MeshInstance3D.new()
 		var crown_mesh := SphereMesh.new()
-		crown_mesh.radius = 1.0 - float(j) * 0.12
-		crown_mesh.height = 1.8
+		crown_mesh.radius = (0.78 if species == 2 else 1.0) - float(j) * 0.10
+		crown_mesh.height = 1.55 if species == 2 else 1.8
 		crown_mesh.radial_segments = 8
 		crown_mesh.rings = 5
 		crown.mesh = crown_mesh
-		crown.position = Vector3(randf_range(-0.25, 0.25), 2.15 + float(j) * 0.48, randf_range(-0.2, 0.2))
+		var spread := 0.42 if species == 1 else 0.25
+		var crown_y := trunk_height * 0.78 + float(j) * (0.34 if species == 1 else 0.46)
+		crown.position = Vector3(randf_range(-spread, spread), crown_y, randf_range(-spread, spread))
 		var leaf_mat := ShaderMaterial.new()
 		leaf_mat.shader = FOLIAGE_SHADER
-		leaf_mat.set_shader_parameter("leaf_color", Color(0.14 + float(j) * 0.025, 0.34 + randf_range(0.0, 0.08), 0.19, 1.0))
+		var green := [Color(0.14, 0.34, 0.19), Color(0.20, 0.39, 0.21), Color(0.12, 0.29, 0.20)][species]
+		leaf_mat.set_shader_parameter("leaf_color", green.lightened(randf_range(0.0, 0.12)))
 		leaf_mat.set_shader_parameter("wind_strength", 0.055 + float(j) * 0.012)
 		crown.material_override = leaf_mat
 		tree.add_child(crown)
 	world_root.add_child(tree)
+
+func _make_shrub(index: int) -> Node3D:
+	var shrub := Node3D.new()
+	var colors := [Color(0.18, 0.35, 0.19), Color(0.25, 0.40, 0.20), Color(0.16, 0.30, 0.22)]
+	var mat := ShaderMaterial.new()
+	mat.shader = FOLIAGE_SHADER
+	mat.set_shader_parameter("leaf_color", colors[index % colors.size()])
+	mat.set_shader_parameter("wind_strength", 0.10)
+	mat.set_shader_parameter("wind_speed", 1.25)
+	for i in range(4):
+		var clump := MeshInstance3D.new()
+		var mesh := SphereMesh.new()
+		mesh.radius = randf_range(0.30, 0.48)
+		mesh.height = randf_range(0.48, 0.72)
+		mesh.radial_segments = 7
+		mesh.rings = 4
+		clump.mesh = mesh
+		clump.position = Vector3(randf_range(-0.38, 0.38), randf_range(0.28, 0.48), randf_range(-0.34, 0.34))
+		clump.material_override = mat
+		shrub.add_child(clump)
+	return shrub
 
 func _make_rock(size: float) -> Node3D:
 	var rock := MeshInstance3D.new()
