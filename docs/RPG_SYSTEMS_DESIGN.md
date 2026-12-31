@@ -70,3 +70,7 @@ Se incorpora una previsualización visual local para los cuatro espacios de habi
 - Los efectos usan mallas simples y materiales emisivos, se expanden y desaparecen automáticamente para mantener un coste moderado.
 - En escritorio, I, O, P y K muestran la previsualización de las ranuras 1–4 después de elegir clase.
 - Esta es una demostración visual; las habilidades de combate reales y sus controles táctiles quedan pendientes.
+
+## Diario de aventuras — maqueta visual
+
+Se incorpora un panel de diario accesible desde el botón táctil «DIARIO» y con la tecla J en escritorio. Presenta ejemplos de misión principal, misión secundaria y encargo, además de una franja de recompensas previstas. El panel es exclusivamente de presentación: no existe todavía seguimiento persistente, aceptación, progreso, finalización ni concesión de recompensas. Los textos son muestras iniciales para la primera zona.

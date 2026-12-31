@@ -19,6 +19,7 @@ var falling_leaves: Array[Node3D] = []
 var flower_nodes: Array[Node3D] = []
 var reed_nodes: Array[Node3D] = []
 var ambient_clock := 0.0
+var journal_panel: Control
 
 func _ready() -> void:
 	randomize()
@@ -1203,6 +1204,104 @@ func _build_hud() -> void:
 	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", Color(0.87, 0.9, 0.78, 0.85))
 	layer.add_child(hint)
+
+
+	# Touch-friendly journal button and a visual-only adventure journal.
+	var journal_button := Button.new()
+	journal_button.text = "☷  DIARIO"
+	journal_button.position = Vector2(22, 94)
+	journal_button.custom_minimum_size = Vector2(104, 34)
+	journal_button.add_theme_font_size_override("font_size", 11)
+	journal_button.add_theme_color_override("font_color", Color(0.91, 0.87, 0.70))
+	journal_button.add_theme_stylebox_override("normal", _class_button_style(Color(0.055, 0.12, 0.10)))
+	journal_button.add_theme_stylebox_override("hover", _class_button_style(Color(0.10, 0.20, 0.16)))
+	journal_button.pressed.connect(_toggle_journal)
+	layer.add_child(journal_button)
+
+	journal_panel = PanelContainer.new()
+	journal_panel.name = "AdventureJournalPreview"
+	journal_panel.anchor_left = 0.5
+	journal_panel.anchor_top = 0.5
+	journal_panel.anchor_right = 0.5
+	journal_panel.anchor_bottom = 0.5
+	journal_panel.offset_left = -166
+	journal_panel.offset_top = -151
+	journal_panel.offset_right = 166
+	journal_panel.offset_bottom = 151
+	journal_panel.visible = false
+	var journal_style := StyleBoxFlat.new()
+	journal_style.bg_color = Color(0.025, 0.055, 0.048, 0.96)
+	journal_style.border_color = Color(0.76, 0.68, 0.40, 0.88)
+	journal_style.set_border_width_all(2)
+	journal_style.set_corner_radius_all(12)
+	journal_style.content_margin_left = 16
+	journal_style.content_margin_right = 16
+	journal_style.content_margin_top = 13
+	journal_style.content_margin_bottom = 13
+	journal_panel.add_theme_stylebox_override("panel", journal_style)
+	layer.add_child(journal_panel)
+	var journal_stack := VBoxContainer.new()
+	journal_stack.add_theme_constant_override("separation", 8)
+	journal_panel.add_child(journal_stack)
+	var journal_title := Label.new()
+	journal_title.text = "DIARIO DE AVENTURAS"
+	journal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	journal_title.add_theme_font_size_override("font_size", 17)
+	journal_title.add_theme_color_override("font_color", Color(0.96, 0.86, 0.59))
+	journal_stack.add_child(journal_title)
+	var journal_subtitle := Label.new()
+	journal_subtitle.text = "VALLE ESMERALDA  •  CAPÍTULO 0"
+	journal_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	journal_subtitle.add_theme_font_size_override("font_size", 9)
+	journal_subtitle.add_theme_color_override("font_color", Color(0.58, 0.73, 0.63))
+	journal_stack.add_child(journal_subtitle)
+	var journal_rule := HSeparator.new()
+	journal_stack.add_child(journal_rule)
+	journal_stack.add_child(_journal_entry("✦  MISIÓN PRINCIPAL", "La señal entre los árboles", "Explora el valle y busca el origen de la runa.", Color(0.91, 0.77, 0.43)))
+	journal_stack.add_child(_journal_entry("◇  MISIÓN SECUNDARIA", "Ecos junto a la laguna", "Observa las ruinas y descubre sus símbolos.", Color(0.47, 0.76, 0.83)))
+	journal_stack.add_child(_journal_entry("◎  ENCARGO", "Conoce el entorno", "Descubre el arco antiguo y sus alrededores.", Color(0.61, 0.78, 0.56)))
+	var journal_reward := Label.new()
+	journal_reward.text = "RECOMPENSAS PREVISTAS  •  EXPERIENCIA  •  OBJETOS"
+	journal_reward.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	journal_reward.add_theme_font_size_override("font_size", 8)
+	journal_reward.add_theme_color_override("font_color", Color(0.78, 0.70, 0.49))
+	journal_stack.add_child(journal_reward)
+	var close_button := Button.new()
+	close_button.text = "CERRAR"
+	close_button.custom_minimum_size = Vector2(0, 30)
+	close_button.add_theme_font_size_override("font_size", 10)
+	close_button.add_theme_stylebox_override("normal", _class_button_style(Color(0.12, 0.18, 0.14)))
+	close_button.pressed.connect(_toggle_journal)
+	journal_stack.add_child(close_button)
+
+func _journal_entry(category: String, title_text: String, description: String, tint: Color) -> Control:
+	var entry := VBoxContainer.new()
+	entry.add_theme_constant_override("separation", 2)
+	var category_label := Label.new()
+	category_label.text = category
+	category_label.add_theme_font_size_override("font_size", 9)
+	category_label.add_theme_color_override("font_color", tint)
+	entry.add_child(category_label)
+	var title_label := Label.new()
+	title_label.text = title_text
+	title_label.add_theme_font_size_override("font_size", 12)
+	title_label.add_theme_color_override("font_color", Color(0.93, 0.93, 0.84))
+	entry.add_child(title_label)
+	var description_label := Label.new()
+	description_label.text = description
+	description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description_label.add_theme_font_size_override("font_size", 9)
+	description_label.add_theme_color_override("font_color", Color(0.68, 0.75, 0.68))
+	entry.add_child(description_label)
+	return entry
+
+func _toggle_journal() -> void:
+	if is_instance_valid(journal_panel):
+		journal_panel.visible = not journal_panel.visible
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		_toggle_journal()
 
 func _make_status_bar(caption: String, amount: float, tint: Color) -> Control:
 	var group := VBoxContainer.new()
