@@ -257,6 +257,13 @@ func _build_forest() -> void:
 		world_root.add_child(shrub)
 
 func _process(delta: float) -> void:
+	# Ambient life is intentionally updated at 30 Hz; the player remains full-rate.
+	# Accumulating elapsed time keeps movement speed independent of frame rate.
+	ambient_update_accumulator += delta
+	if ambient_update_accumulator < (1.0 / 30.0):
+		return
+	delta = ambient_update_accumulator
+	ambient_update_accumulator = 0.0
 	ambient_clock += delta
 	for i in range(cloud_nodes.size()):
 		var cloud := cloud_nodes[i]
