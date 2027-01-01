@@ -51,11 +51,15 @@ var enemies: Array[Dictionary] = [
 ]
 var obstacles: Array[Rect2] = []
 var player_sprite: AnimatedSprite2D
+const SAVE_PATH := "user://aevarin_save.cfg"
 
 func _ready() -> void:
 	_setup_obstacles()
+	_load_game()
 	_setup_player_sprite()
 	_build_interface()
+	_update_class_label()
+	health_label.text = "VIDA  %d/100" % player_health
 	print("2D_SCENE_READY player_spawn=%s npc_count=%d resource_count=%d" % [player_pos, NPCS.size(), RESOURCES.size()])
 	queue_redraw()
 
@@ -336,6 +340,7 @@ func _update_enemies(delta: float) -> void:
 			if player_health == 0:
 				player_health = 100
 				player_pos = Vector2(1080, 1030)
+				_save_game()
 				health_label.text = "VIDA  100/100"
 				dialogue_label.text = "Regresaste a Greenhollow y recuperaste fuerzas."
 				dialogue_timer = 4.0
@@ -343,6 +348,7 @@ func _update_enemies(delta: float) -> void:
 func _switch_class() -> void:
 	player_class = "Mago" if player_class == "Paladín" else "Paladín"
 	_update_class_label()
+	_save_game()
 	dialogue_label.text = "Ahora combates como %s. %s" % [player_class, "Tus golpes son firmes y cercanos." if player_class == "Paladín" else "Tus ataques alcanzan a los enemigos desde lejos."]
 	dialogue_timer = 4.0
 
@@ -385,6 +391,7 @@ func _attack() -> void:
 				player_health = mini(100, player_health + 20)
 			health_label.text = "VIDA  %d/100" % player_health
 			_update_class_label()
+			_save_game()
 			dialogue_label.text = "¡%s derrotado! +15 EXP. Nivel %d." % [target.name, player_level]
 		else:
 			dialogue_label.text = "%s: impacto de %d. Resistencia: %d." % [player_class, attack_damage, int(target.hp)]
@@ -429,6 +436,39 @@ func _draw_person(pos: Vector2, tunic: Color, animal: bool) -> void:
 	draw_circle(pos + Vector2(0, -5), 13, tunic)
 	draw_circle(pos + Vector2(0, -18), 8, Color("#d9ad82"))
 	draw_arc(pos + Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
+
+
+func _load_game() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	player_pos = config.get_value("player", "position", player_pos)
+	player_health = int(config.get_value("player", "health", player_health))
+	player_class = str(config.get_value("player", "class", player_class))
+	player_level = int(config.get_value("player", "level", player_level))
+	player_xp = int(config.get_value("player", "xp", player_xp))
+	quest_progress = int(config.get_value("quest", "progress", quest_progress))
+	inventory = config.get_value("inventory", "items", inventory)
+	collected = config.get_value("world", "collected", collected)
+	player_pos.x = clampf(player_pos.x, 36.0, WORLD_SIZE.x - 36.0)
+	player_pos.y = clampf(player_pos.y, 36.0, WORLD_SIZE.y - 36.0)
+	player_health = clampi(player_health, 1, 100)
+	player_level = maxi(1, player_level)
+	player_xp = maxi(0, player_xp)
+
+func _save_game() -> void:
+	var config := ConfigFile.new()
+	config.set_value("player", "position", player_pos)
+	config.set_value("player", "health", player_health)
+	config.set_value("player", "class", player_class)
+	config.set_value("player", "level", player_level)
+	config.set_value("player", "xp", player_xp)
+	config.set_value("quest", "progress", quest_progress)
+	config.set_value("inventory", "items", inventory)
+	config.set_value("world", "collected", collected)
+	var error := config.save(SAVE_PATH)
+	if error != OK:
+		push_warning("No se pudo guardar la partida: %s" % error_string(error))
 
 func _setup_player_sprite() -> void:
 	var texture := load("res://assets/sprites/player_adventurer_atlas.png") as Texture2D
@@ -493,6 +533,7 @@ func _interact() -> void:
 		dialogue_timer = 8.0
 		quest_progress = mini(quest_progress + 1, NPCS.size())
 		quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
+		_save_game()
 		return
 	for i in range(RESOURCES.size()):
 		if collected.has(i):
@@ -505,6 +546,7 @@ func _interact() -> void:
 			for value in inventory.values():
 				total += int(value)
 			inventory_label.text = "MOCHILA  %d objetos" % total
+			_save_game()
 			dialogue_label.text = "Recolectaste %d: %s." % [item.count, item.name]
 			dialogue_timer = 5.0
 			queue_redraw()
