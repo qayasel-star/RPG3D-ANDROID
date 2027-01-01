@@ -407,6 +407,7 @@ func _attack() -> void:
 		else:
 			dialogue_label.text = "%s: impacto de %d. Resistencia: %d." % [player_class, attack_damage, int(target.hp)]
 			dialogue_timer = 3.0
+			_save_game()
 		if int(target.hp) <= 0:
 			dialogue_timer = 4.0
 	queue_redraw()
@@ -461,11 +462,21 @@ func _load_game() -> void:
 	quest_progress = int(config.get_value("quest", "progress", quest_progress))
 	inventory = config.get_value("inventory", "items", inventory)
 	collected = config.get_value("world", "collected", collected)
+	var saved_enemies: Variant = config.get_value("world", "enemies", null)
+	if saved_enemies is Array and saved_enemies.size() == enemies.size():
+		for i in range(enemies.size()):
+			if saved_enemies[i] is Dictionary:
+				var saved_enemy: Dictionary = saved_enemies[i]
+				enemies[i].pos = saved_enemy.get("pos", enemies[i].pos)
+				enemies[i].hp = clampi(int(saved_enemy.get("hp", enemies[i].hp)), 0, 4)
+				enemies[i].alive = bool(saved_enemy.get("alive", enemies[i].alive)) and int(enemies[i].hp) > 0
 	player_pos.x = clampf(player_pos.x, 36.0, WORLD_SIZE.x - 36.0)
 	player_pos.y = clampf(player_pos.y, 36.0, WORLD_SIZE.y - 36.0)
 	player_health = clampi(player_health, 1, 100)
+	player_class = "Mago" if player_class == "Mago" else "Paladín"
 	player_level = maxi(1, player_level)
-	player_xp = maxi(0, player_xp)
+	player_xp = clampi(player_xp, 0, 29)
+	quest_progress = clampi(quest_progress, 0, NPCS.size())
 
 func _save_game() -> void:
 	var config := ConfigFile.new()
@@ -477,6 +488,14 @@ func _save_game() -> void:
 	config.set_value("quest", "progress", quest_progress)
 	config.set_value("inventory", "items", inventory)
 	config.set_value("world", "collected", collected)
+	var enemy_states: Array[Dictionary] = []
+	for enemy in enemies:
+		enemy_states.append({
+			"pos": enemy.pos,
+			"hp": int(enemy.hp),
+			"alive": bool(enemy.alive)
+		})
+	config.set_value("world", "enemies", enemy_states)
 	var error := config.save(SAVE_PATH)
 	if error != OK:
 		push_warning("No se pudo guardar la partida: %s" % error_string(error))
