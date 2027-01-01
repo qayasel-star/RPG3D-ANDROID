@@ -84,11 +84,12 @@ func _build_interface() -> void:
 
 	var joystick_panel := Control.new()
 	joystick_panel.position = Vector2(26, -190)
+	joystick_panel.size = Vector2(164, 164)
+	joystick_panel.set_script(load("res://scripts/joystick_2d.gd"))
 	joystick_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	joystick_panel.custom_minimum_size = Vector2(164, 164)
 	joystick_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	joystick_panel.draw.connect(_draw_joystick.bind(joystick_panel))
-	joystick_panel.gui_input.connect(_on_joystick_input)
+	joystick_panel.direction_changed.connect(_on_joystick_changed)
 	hud.add_child(joystick_panel)
 	joystick = joystick_panel
 
@@ -146,25 +147,8 @@ func _button_style(color: Color) -> StyleBoxFlat:
 	style.content_margin_right = 10
 	return style
 
-func _draw_joystick(panel: Control) -> void:
-	var center := panel.size * 0.5
-	panel.draw_circle(center, 68, Color(0.08, 0.12, 0.10, 0.36))
-	panel.draw_arc(center, 68, 0, TAU, 48, Color(0.83, 0.78, 0.61, 0.7), 3)
-	panel.draw_circle(center + joystick_vector * 43.0, 29, Color(0.79, 0.72, 0.54, 0.88))
-	panel.draw_arc(center + joystick_vector * 43.0, 29, 0, TAU, 32, Color("#fff0c8"), 2)
-
-func _on_joystick_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton or event is InputEventMouseMotion:
-		var pressed := true
-		if event is InputEventScreenTouch or event is InputEventMouseButton:
-			pressed = event.pressed
-		if not pressed:
-			joystick_vector = Vector2.ZERO
-		else:
-			var center := joystick.size * 0.5
-			var point := event.position
-			joystick_vector = ((point - center) / 58.0).limit_length(1.0)
-		joystick.queue_redraw()
+func _on_joystick_changed(value: Vector2) -> void:
+	joystick_vector = value
 
 func _process(delta: float) -> void:
 	world_time += delta
@@ -195,6 +179,7 @@ func _blocked(point: Vector2) -> bool:
 	return false
 
 func _draw() -> void:
+	draw_set_transform(-camera_offset)
 	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color("#527c4b"))
 	_draw_grass()
 	_draw_lake()
@@ -306,7 +291,7 @@ func _draw_person(pos: Vector2, tunic: Color, animal: bool) -> void:
 	draw_arc(pos + Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
 
 func _draw_player() -> void:
-	var screen_pos := player_pos - camera_offset
+	var screen_pos := player_pos
 	draw_ellipse(screen_pos + Vector2(0, 14), Vector2(16, 7), Color(0.08,0.12,0.08,0.42))
 	draw_rect(Rect2(screen_pos + Vector2(-9, 0), Vector2(7, 15)), Color("#493a30"))
 	draw_rect(Rect2(screen_pos + Vector2(2, 0), Vector2(7, 15)), Color("#493a30"))
