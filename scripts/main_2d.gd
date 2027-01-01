@@ -50,9 +50,11 @@ var enemies: Array[Dictionary] = [
 	{"name":"Limo sombrío","pos":Vector2(570, 1260),"hp":4,"alive":true}
 ]
 var obstacles: Array[Rect2] = []
+var player_sprite: AnimatedSprite2D
 
 func _ready() -> void:
 	_setup_obstacles()
+	_setup_player_sprite()
 	_build_interface()
 	print("2D_SCENE_READY player_spawn=%s npc_count=%d resource_count=%d" % [player_pos, NPCS.size(), RESOURCES.size()])
 	queue_redraw()
@@ -204,14 +206,19 @@ func _process(delta: float) -> void:
 	input_dir = input_dir.limit_length(1.0)
 	if input_dir.length_squared() > 0.01:
 		player_facing = input_dir.normalized()
+		_update_player_animation(true)
 		var next_pos := player_pos + input_dir.normalized() * PLAYER_SPEED * delta
 		next_pos.x = clampf(next_pos.x, 36, WORLD_SIZE.x - 36)
 		next_pos.y = clampf(next_pos.y, 36, WORLD_SIZE.y - 36)
 		if not _blocked(next_pos):
 			player_pos = next_pos
+	else:
+		_update_player_animation(false)
 	camera_offset = player_pos - get_viewport_rect().size * 0.5
 	camera_offset.x = clampf(camera_offset.x, 0, WORLD_SIZE.x - get_viewport_rect().size.x)
 	camera_offset.y = clampf(camera_offset.y, 0, WORLD_SIZE.y - get_viewport_rect().size.y)
+	if is_instance_valid(player_sprite):
+		player_sprite.position = player_pos - camera_offset + Vector2(0, -12)
 	queue_redraw()
 	if dialogue_timer > 0:
 		dialogue_timer -= delta
@@ -235,7 +242,6 @@ func _draw() -> void:
 	_draw_resources()
 	_draw_enemies()
 	_draw_characters()
-	_draw_player()
 
 func _draw_grass() -> void:
 	for y in range(18, 1500, 44):
@@ -424,15 +430,51 @@ func _draw_person(pos: Vector2, tunic: Color, animal: bool) -> void:
 	draw_circle(pos + Vector2(0, -18), 8, Color("#d9ad82"))
 	draw_arc(pos + Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
 
-func _draw_player() -> void:
-	var screen_pos := player_pos
-	draw_ellipse(screen_pos + Vector2(0, 14), Vector2(16, 7), Color(0.08,0.12,0.08,0.42))
-	draw_rect(Rect2(screen_pos + Vector2(-9, 0), Vector2(7, 15)), Color("#493a30"))
-	draw_rect(Rect2(screen_pos + Vector2(2, 0), Vector2(7, 15)), Color("#493a30"))
-	draw_circle(screen_pos + Vector2(0, -7), 15, Color("#47785d"))
-	draw_circle(screen_pos + Vector2(0, -22), 9, Color("#d9ad86"))
-	draw_arc(screen_pos + Vector2(0, -22), 9, PI, TAU, 20, Color("#5a4234"), 4)
-	draw_line(screen_pos, screen_pos + player_facing * 23, Color("#f5e5b6"), 3)
+func _setup_player_sprite() -> void:
+	var texture := load("res://assets/sprites/player_adventurer_atlas.png") as Texture2D
+	if texture == null:
+		push_error("No se pudo cargar el atlas del protagonista.")
+		return
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	var directions := ["down", "left", "right", "up"]
+	for row in range(4):
+		var walk_name := "walk_" + directions[row]
+		var idle_name := "idle_" + directions[row]
+		frames.add_animation(walk_name)
+		frames.set_animation_speed(walk_name, 8.0)
+		frames.set_animation_loop(walk_name, true)
+		frames.add_animation(idle_name)
+		frames.set_animation_speed(idle_name, 1.0)
+		frames.set_animation_loop(idle_name, true)
+		for column in range(4):
+			var atlas := AtlasTexture.new()
+			atlas.atlas = texture
+			atlas.region = Rect2(column * 32, row * 32, 32, 32)
+			frames.add_frame(walk_name, atlas)
+			if column == 0:
+				frames.add_frame(idle_name, atlas)
+	player_sprite = AnimatedSprite2D.new()
+	player_sprite.name = "PlayerAnimatedSprite"
+	player_sprite.sprite_frames = frames
+	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	player_sprite.z_index = 20
+	add_child(player_sprite)
+	player_sprite.position = player_pos
+	_update_player_animation(false)
+
+func _update_player_animation(moving: bool) -> void:
+	if not is_instance_valid(player_sprite):
+		return
+	var direction := "down"
+	if absf(player_facing.x) > absf(player_facing.y):
+		direction = "right" if player_facing.x > 0.0 else "left"
+	elif player_facing.y < 0.0:
+		direction = "up"
+	var animation := ("walk_" if moving else "idle_") + direction
+	if player_sprite.animation != animation:
+		player_sprite.play(animation)
+
 
 func _interact() -> void:
 	var best_npc := -1
