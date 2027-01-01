@@ -261,7 +261,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(actor_layer):
 		actor_layer.position = -camera_offset
 	if is_instance_valid(player_sprite):
-		player_sprite.position = player_pos + Vector2(0, -12)
+		player_sprite.position = player_pos + Vector2(0, 16)
+	player_sprite.offset = Vector2(0, -16)
 	queue_redraw()
 	if dialogue_timer > 0:
 		dialogue_timer -= delta
@@ -585,7 +586,7 @@ func _setup_actor_visuals() -> void:
 		var visual := Node2D.new()
 		visual.set_script(visual_script)
 		visual.call("configure_npc", str(npc.name), str(npc.role), npc.color)
-		visual.position = npc.pos
+		visual.position = npc.pos + Vector2(0, 15)
 		visual.name = "NPC_" + str(npc.name)
 		actor_layer.add_child(visual)
 		npc_visuals.append(visual)
@@ -594,7 +595,7 @@ func _setup_actor_visuals() -> void:
 		var visual := Node2D.new()
 		visual.set_script(visual_script)
 		visual.call("configure_enemy", str(enemy.name), int(enemy.hp), 4)
-		visual.position = enemy.pos
+		visual.position = enemy.pos + Vector2(0, 17)
 		visual.name = "Enemy_%02d" % index
 		actor_layer.add_child(visual)
 		enemy_visuals.append(visual)
@@ -603,7 +604,7 @@ func _sync_actor_visuals() -> void:
 	for index in range(mini(enemy_visuals.size(), enemies.size())):
 		var enemy: Dictionary = enemies[index]
 		var visual := enemy_visuals[index]
-		visual.position = enemy.pos
+		visual.position = enemy.pos + Vector2(0, 17)
 		visual.visible = bool(enemy.alive)
 		visual.call("set_health", int(enemy.hp), 4)
 
@@ -637,7 +638,7 @@ func _setup_player_sprite() -> void:
 	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	player_sprite.z_index = 0
 	actor_layer.add_child(player_sprite)
-	player_sprite.position = player_pos + Vector2(0, -12)
+	player_sprite.position = player_pos + Vector2(0, 16)
 	_update_player_animation(false)
 
 func _update_player_animation(moving: bool) -> void:
