@@ -1,0 +1,71 @@
+extends Node2D
+## Renderizado aislado de NPC y criaturas para orden de profundidad por coordenada Y.
+
+enum ActorKind { NPC, ENEMY }
+
+var actor_kind: ActorKind = ActorKind.NPC
+var actor_name := ""
+var actor_role := ""
+var body_color := Color.WHITE
+var health := 4
+var max_health := 4
+var bob_phase := 0.0
+
+func configure_npc(display_name: String, role: String, tint: Color) -> void:
+	actor_kind = ActorKind.NPC
+	actor_name = display_name
+	actor_role = role
+	body_color = tint
+	queue_redraw()
+
+func configure_enemy(display_name: String, current_health: int, health_limit: int) -> void:
+	actor_kind = ActorKind.ENEMY
+	actor_name = display_name
+	health = current_health
+	max_health = maxi(1, health_limit)
+	body_color = Color("#51435f") if display_name == "Limo sombrío" else Color("#426b63")
+	queue_redraw()
+
+func set_health(value: int, limit: int) -> void:
+	health = value
+	max_health = maxi(1, limit)
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	bob_phase += delta
+	queue_redraw()
+
+func _draw() -> void:
+	if actor_kind == ActorKind.NPC:
+		_draw_npc()
+	else:
+		_draw_enemy()
+
+func _draw_npc() -> void:
+	var bob := sin(bob_phase * 2.0) * 1.5
+	draw_set_transform(Vector2(0, bob))
+	draw_ellipse_shadow(Vector2(0, 13), Vector2(13, 6))
+	draw_rect(Rect2(Vector2(-8, 2), Vector2(7, 13)), Color("#51443a"))
+	draw_rect(Rect2(Vector2(1, 2), Vector2(7, 13)), Color("#51443a"))
+	draw_circle(Vector2(0, -5), 13, body_color)
+	draw_circle(Vector2(0, -18), 8, Color("#d9ad82"))
+	draw_arc(Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
+	draw_set_transform(Vector2.ZERO)
+	draw_string(ThemeDB.fallback_font, Vector2(-36, -32), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 72, 12, Color("#fff1d0"))
+
+func _draw_enemy() -> void:
+	var wobble := sin(bob_phase * 5.0) * 2.0
+	draw_ellipse_shadow(Vector2(0, 9), Vector2(20, 9))
+	draw_circle(Vector2(0, wobble), 17, body_color)
+	draw_circle(Vector2(-6, -5 + wobble), 4, Color("#d8f0c8"))
+	draw_circle(Vector2(6, -5 + wobble), 4, Color("#d8f0c8"))
+	draw_line(Vector2(-8, 4), Vector2(8, 4), Color("#263d38"), 3)
+	draw_rect(Rect2(Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
+	draw_rect(Rect2(Vector2(-17, -28), Vector2(34.0 * float(health) / float(max_health), 5)), Color("#cf6658"))
+
+func draw_ellipse_shadow(center: Vector2, radii: Vector2) -> void:
+	var points := PackedVector2Array()
+	for i in range(20):
+		var angle := TAU * float(i) / 20.0
+		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+	draw_colored_polygon(points, Color(0.08, 0.12, 0.08, 0.35))
