@@ -61,9 +61,9 @@ var class_label: Label
 var skill_button: Button
 var dodge_button: Button
 var enemies: Array[Dictionary] = [
-	{"name":"Limo errante","pos":Vector2(720, 760),"home":Vector2(720, 760),"hp":3,"alive":true,"speed":58.0,"aggro":290.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.42},
-	{"name":"Limo errante","pos":Vector2(1740, 720),"home":Vector2(1740, 720),"hp":3,"alive":true,"speed":64.0,"aggro":310.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.38},
-	{"name":"Limo sombrío","pos":Vector2(570, 1260),"home":Vector2(570, 1260),"hp":4,"alive":true,"speed":82.0,"aggro":390.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.58}
+	{"name":"Limo errante","pos":Vector2(720, 760),"home":Vector2(720, 760),"hp":3,"alive":true,"speed":58.0,"aggro":290.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.42,"hit_timer":0.0},
+	{"name":"Limo errante","pos":Vector2(1740, 720),"home":Vector2(1740, 720),"hp":3,"alive":true,"speed":64.0,"aggro":310.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.38,"hit_timer":0.0},
+	{"name":"Limo sombrío","pos":Vector2(570, 1260),"home":Vector2(570, 1260),"hp":4,"alive":true,"speed":82.0,"aggro":390.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.58,"hit_timer":0.0}
 ]
 var obstacles: Array[Rect2] = []
 var player_sprite: AnimatedSprite2D
@@ -417,12 +417,15 @@ func _update_enemies(delta: float) -> void:
 		if not bool(enemy.alive):
 			continue
 		enemy.attack_cooldown = maxf(0.0, float(enemy.attack_cooldown) - delta)
+		enemy.hit_timer = maxf(0.0, float(enemy.hit_timer) - delta)
 		var was_winding := float(enemy.attack_timer) > 0.0
 		enemy.attack_timer = maxf(0.0, float(enemy.attack_timer) - delta)
 		var to_player: Vector2 = player_pos - enemy.pos
 		var distance := to_player.length()
 		var home_distance: float = enemy.pos.distance_to(enemy.home)
 		var desired_state := "idle"
+		if float(enemy.hit_timer) > 0.0:
+			desired_state = "hit"
 		if was_winding and float(enemy.attack_timer) <= 0.0:
 			if distance <= 72.0 and dodge_timer <= 0.0 and player_invulnerability <= 0.0:
 				player_health = maxi(0, player_health - (9 if enemy.name == "Limo sombrío" else 6))
@@ -437,7 +440,7 @@ func _update_enemies(delta: float) -> void:
 			desired_state = "recover"
 		elif float(enemy.attack_timer) > 0.0:
 			desired_state = "windup"
-		elif distance <= float(enemy.aggro) and home_distance < 430.0:
+		elif float(enemy.hit_timer) <= 0.0 and distance <= float(enemy.aggro) and home_distance < 430.0:
 			if distance > 54.0:
 				desired_state = "chase"
 				var candidate: Vector2 = enemy.pos + to_player.normalized() * float(enemy.speed) * delta
@@ -446,7 +449,7 @@ func _update_enemies(delta: float) -> void:
 			elif float(enemy.attack_cooldown) <= 0.0:
 				enemy.attack_timer = float(enemy.windup)
 				desired_state = "windup"
-		elif home_distance > 12.0:
+		elif float(enemy.hit_timer) <= 0.0 and home_distance > 12.0:
 			desired_state = "return"
 			var home_direction: Vector2 = enemy.home - enemy.pos
 			var return_step: Vector2 = enemy.pos + home_direction.normalized() * float(enemy.speed) * 0.65 * delta
@@ -560,6 +563,11 @@ func _attack() -> void:
 			_save_game()
 			dialogue_label.text = "¡%s derrotado! +15 EXP. Nivel %d." % [target.name, player_level]
 		else:
+			var push_direction: Vector2 = (target.pos - player_pos).normalized()
+			target.pos += push_direction * (26.0 if player_class == "Paladín" else 12.0)
+			target.hit_timer = 0.18
+			if chosen < enemy_visuals.size():
+				enemy_visuals[chosen].call("set_state", "hit")
 			dialogue_label.text = "%s: impacto de %d. Resistencia: %d." % [player_class, attack_damage, int(target.hp)]
 			dialogue_timer = 3.0
 			_save_game()
