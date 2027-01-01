@@ -39,6 +39,11 @@ var nearby_label: Label
 var health_label: Label
 var player_health := 100
 var attack_cooldown := 0.0
+var attack_effect_timer := 0.0
+var attack_effect_position := Vector2.ZERO
+var attack_effect_direction := Vector2.DOWN
+var attack_effect_is_magic := false
+var attack_effect_target := Vector2.ZERO
 var enemy_attack_cooldown := 0.0
 var player_class := "Paladín"
 var player_level := 1
@@ -212,6 +217,7 @@ func _process(delta: float) -> void:
 		_save_game()
 		save_timer = 0.0
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	attack_effect_timer = maxf(0.0, attack_effect_timer - delta)
 	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
 	_update_enemies(delta)
 	var input_dir := joystick_vector
@@ -256,6 +262,7 @@ func _draw() -> void:
 	_draw_resources()
 	_draw_enemies()
 	_draw_characters()
+	_draw_attack_effect()
 
 func _draw_grass() -> void:
 	for y in range(18, 1500, 44):
@@ -372,6 +379,11 @@ func _attack() -> void:
 	var attack_range := 86.0 if player_class == "Paladín" else 190.0
 	var attack_damage := 2 if player_class == "Paladín" else 1
 	attack_cooldown = 0.52 if player_class == "Paladín" else 0.72
+	attack_effect_is_magic = player_class == "Mago"
+	attack_effect_direction = player_facing.normalized()
+	attack_effect_position = player_pos + attack_effect_direction * (58.0 if not attack_effect_is_magic else 92.0)
+	attack_effect_target = attack_effect_position
+	attack_effect_timer = 0.24 if not attack_effect_is_magic else 0.38
 	var chosen := -1
 	var nearest := attack_range
 	for i in range(enemies.size()):
@@ -425,6 +437,28 @@ func _draw_enemies() -> void:
 		draw_line(p + Vector2(-8, 4), p + Vector2(8, 4), Color("#263d38"), 3)
 		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
 		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34.0 * float(enemy.hp) / 4.0, 5)), Color("#cf6658"))
+
+func _draw_attack_effect() -> void:
+	if attack_effect_timer <= 0.0:
+		return
+	var fade := clampf(attack_effect_timer / (0.24 if not attack_effect_is_magic else 0.38), 0.0, 1.0)
+	if attack_effect_is_magic:
+		var radius := 18.0 + (1.0 - fade) * 24.0
+		draw_circle(attack_effect_position, radius, Color(0.35, 0.78, 1.0, 0.16 * fade))
+		draw_arc(attack_effect_position, radius, 0.0, TAU, 32, Color(0.62, 0.9, 1.0, fade), 4.0)
+		draw_circle(attack_effect_position, 7.0 * fade, Color(0.85, 0.96, 1.0, fade))
+		for i in range(6):
+			var angle := TAU * float(i) / 6.0 + world_time * 8.0
+			var spark := attack_effect_position + Vector2(cos(angle), sin(angle)) * radius
+			draw_circle(spark, 3.0 * fade, Color(0.55, 0.85, 1.0, fade))
+	else:
+		var start := player_pos + attack_effect_direction * 22.0
+		var end := player_pos + attack_effect_direction * 82.0
+		var side := attack_effect_direction.orthogonal() * 25.0
+		draw_line(start - side, end + side, Color(1.0, 0.91, 0.66, 0.9 * fade), 7.0)
+		draw_line(start - side * 0.7, end + side * 0.7, Color(1.0, 1.0, 0.92, fade), 2.0)
+		draw_arc(player_pos + attack_effect_direction * 48.0, 39.0, attack_effect_direction.angle() - 0.9, attack_effect_direction.angle() + 0.9, 24, Color(1.0, 0.76, 0.42, fade), 3.0)
+
 func _draw_characters() -> void:
 	for i in range(NPCS.size()):
 		var npc: Dictionary = NPCS[i]
