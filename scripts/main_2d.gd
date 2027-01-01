@@ -566,6 +566,7 @@ func _attack() -> void:
 			var push_direction: Vector2 = (target.pos - player_pos).normalized()
 			target.pos += push_direction * (26.0 if player_class == "Paladín" else 12.0)
 			target.hit_timer = 0.18
+			target.attack_timer = 0.0
 			if chosen < enemy_visuals.size():
 				enemy_visuals[chosen].call("set_state", "hit")
 			dialogue_label.text = "%s: impacto de %d. Resistencia: %d." % [player_class, attack_damage, int(target.hp)]
