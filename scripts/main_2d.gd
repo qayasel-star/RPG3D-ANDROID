@@ -28,6 +28,7 @@ var dialogue_text := "El Valle Esmeralda guarda secretos antiguos."
 var dialogue_name := "Maela"
 var dialogue_timer := 4.0
 var quest_progress := 0
+var quest_reward_claimed := false
 var visited_npcs: Dictionary = {}
 var world_time := 0.0
 var action_button: Button
@@ -774,6 +775,7 @@ func _load_game() -> void:
 	player_level = int(config.get_value("player", "level", player_level))
 	player_xp = int(config.get_value("player", "xp", player_xp))
 	quest_progress = int(config.get_value("quest", "progress", quest_progress))
+	quest_reward_claimed = bool(config.get_value("quest", "reward_claimed", false))
 	var saved_visits: Variant = config.get_value("quest", "visited_npcs", {})
 	if saved_visits is Dictionary:
 		visited_npcs = saved_visits
@@ -812,6 +814,7 @@ func _save_game() -> void:
 	config.set_value("player", "level", player_level)
 	config.set_value("player", "xp", player_xp)
 	config.set_value("quest", "progress", quest_progress)
+	config.set_value("quest", "reward_claimed", quest_reward_claimed)
 	config.set_value("quest", "visited_npcs", visited_npcs)
 	config.set_value("inventory", "items", inventory)
 	config.set_value("world", "collected", collected)
@@ -936,9 +939,19 @@ func _interact() -> void:
 			visited_npcs[str(npc.name)] = true
 			quest_progress = mini(visited_npcs.size(), NPCS.size())
 			dialogue_text += "\n\nHas conocido a un nuevo habitante."
+			if quest_progress == NPCS.size() and not quest_reward_claimed:
+				quest_reward_claimed = true
+				player_xp += 30
+				while player_xp >= 30:
+					player_xp -= 30
+					player_level += 1
+					player_health = mini(100, player_health + 20)
+				_update_class_label()
+				dialogue_text += "\n\n¡Misión completada! +30 EXP y una bendición de Greenhollow."
 		else:
 			dialogue_text += "\n\nYa conoces a este habitante."
 		dialogue_label.text = "%s  ·  %s\n%s" % [npc.name, npc.role, dialogue_text]
+		health_label.text = "VIDA  %d/100" % player_health
 		dialogue_timer = 8.0
 		quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
 		_save_game()
@@ -975,8 +988,19 @@ func _npc_line(npc_name: String) -> String:
 	return "Me alegra verte, viajero."
 
 func _show_journal() -> void:
-	dialogue_label.text = "DIARIO  ·  Explora Greenhollow y habla con sus ocho habitantes.\nProgreso: %d/%d." % [quest_progress, NPCS.size()]
-	dialogue_timer = 6.0
+	var known_names := PackedStringArray()
+	var unknown_names := PackedStringArray()
+	for npc in NPCS:
+		var npc_name := str(npc.name)
+		if visited_npcs.has(npc_name):
+			known_names.append(npc_name)
+		else:
+			unknown_names.append(npc_name)
+	var status := "Misión completada · recompensa recibida." if quest_reward_claimed else "Habla con cada habitante para descubrir qué ocurre en el valle."
+	var known_text := ", ".join(known_names) if not known_names.is_empty() else "Ninguno todavía"
+	var next_text := ", ".join(unknown_names) if not unknown_names.is_empty() else "Todos los habitantes conocidos"
+	dialogue_label.text = "DIARIO  ·  GREENHOLLOW  ·  %d/%d\n%s\nConocidos: %s\nPendientes: %s" % [quest_progress, NPCS.size(), status, known_text, next_text]
+	dialogue_timer = 9.0
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
