@@ -52,13 +52,37 @@ func _draw_npc() -> void:
 	var bob := sin(bob_phase * 2.0) * 1.5
 	draw_set_transform(Vector2(0, -15.0 + bob))
 	draw_ellipse_shadow(Vector2(0, 13), Vector2(13, 6))
-	draw_rect(Rect2(Vector2(-8, 2), Vector2(7, 13)), Color("#51443a"))
-	draw_rect(Rect2(Vector2(1, 2), Vector2(7, 13)), Color("#51443a"))
-	draw_circle(Vector2(0, -5), 13, body_color)
-	draw_circle(Vector2(0, -18), 8, Color("#d9ad82"))
-	draw_arc(Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
+	# Piernas, botas y túnica con ribete para evitar la silueta de maniquí plano.
+	draw_rect(Rect2(Vector2(-8, 3), Vector2(7, 13)), Color("#51443a"))
+	draw_rect(Rect2(Vector2(1, 3), Vector2(7, 13)), Color("#51443a"))
+	draw_rect(Rect2(Vector2(-10, -1), Vector2(20, 13)), body_color.darkened(0.12))
+	draw_rect(Rect2(Vector2(-9, 9), Vector2(18, 2)), Color("#d6bd83"))
+	draw_rect(Rect2(Vector2(-3, 2), Vector2(6, 3)), Color("#b58a58"))
+	# Brazos a ambos lados y cuello.
+	draw_line(Vector2(-8, -7), Vector2(-13, 3), body_color.darkened(0.18), 5)
+	draw_line(Vector2(8, -7), Vector2(13, 3), body_color.darkened(0.18), 5)
+	draw_rect(Rect2(Vector2(-3, -15), Vector2(6, 6)), Color("#c99570"))
+	draw_circle(Vector2(0, -22), 8, Color("#d9ad82"))
+	draw_arc(Vector2(0, -22), 8, PI, TAU, 18, Color("#594336"), 4)
+	# Detalles funcionales según el oficio.
+	if actor_role == "Guardiana" or actor_role == "Aprendiz de guardia":
+		draw_line(Vector2(-11, -8), Vector2(11, -8), Color("#d7c18b"), 2)
+		draw_circle(Vector2(0, -2), 3, Color("#b9c7c7"))
+	elif actor_role == "Cartógrafo":
+		draw_rect(Rect2(Vector2(7, -9), Vector2(5, 11)), Color("#c8b78c"))
+		draw_line(Vector2(9, -7), Vector2(9, -1), Color("#786448"), 1)
+	elif actor_role == "Herborista":
+		draw_circle(Vector2(11, -3), 4, Color("#91b56b"))
+		draw_line(Vector2(11, -7), Vector2(14, -12), Color("#557d49"), 2)
+	elif actor_role == "Artesano":
+		draw_rect(Rect2(Vector2(-14, -2), Vector2(5, 8)), Color("#9b7652"))
+	elif actor_role == "Comerciante":
+		draw_circle(Vector2(0, -33), 10, Color("#b18a55"))
+		draw_line(Vector2(-8, -29), Vector2(8, -29), Color("#e0c78e"), 3)
+	elif actor_role == "Granjero":
+		draw_line(Vector2(-10, -14), Vector2(10, -14), Color("#d9bd78"), 3)
 	draw_set_transform(Vector2.ZERO)
-	draw_string(ThemeDB.fallback_font, Vector2(-36, -47), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 72, 12, Color("#fff1d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(-42, -48), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 84, 12, Color("#fff1d0"))
 
 func _draw_enemy() -> void:
 	var wobble := sin(bob_phase * 5.0) * 2.0
