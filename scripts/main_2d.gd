@@ -83,7 +83,7 @@ func _ready() -> void:
 	_build_interface()
 	_update_class_label()
 	health_label.text = "VIDA  %d/100" % player_health
-	quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
+	quest_label.text = "✦  Greenhollow  ·  %d/%d habitantes%s" % [quest_progress, NPCS.size(), "  ·  COMPLETADA" if quest_reward_claimed else ""]
 	var saved_item_total := 0
 	for saved_count in inventory.values():
 		saved_item_total += int(saved_count)
