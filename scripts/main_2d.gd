@@ -805,6 +805,9 @@ func _load_game() -> void:
 		for i in range(mini(quest_progress, NPCS.size())):
 			visited_npcs[str(NPCS[i].name)] = true
 	quest_progress = clampi(visited_npcs.size(), 0, NPCS.size())
+	# Migra partidas anteriores para que la recompensa no pueda perderse ni duplicarse.
+	if quest_progress >= NPCS.size():
+		quest_reward_claimed = true
 
 func _save_game() -> void:
 	var config := ConfigFile.new()
@@ -953,7 +956,7 @@ func _interact() -> void:
 		dialogue_label.text = "%s  ·  %s\n%s" % [npc.name, npc.role, dialogue_text]
 		health_label.text = "VIDA  %d/100" % player_health
 		dialogue_timer = 8.0
-		quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
+		quest_label.text = "✦  Greenhollow  ·  %d/%d habitantes%s" % [quest_progress, NPCS.size(), "  ·  COMPLETADA" if quest_reward_claimed else ""]
 		_save_game()
 		return
 	for i in range(RESOURCES.size()):
