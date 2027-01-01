@@ -386,7 +386,6 @@ func _draw_house(pos: Vector2, size: Vector2, wall: Color) -> void:
 	draw_rect(Rect2(pos + Vector2(10, 34), Vector2(size.x - 20, 5)), wall.darkened(0.12))
 	draw_colored_polygon(PackedVector2Array([pos + Vector2(-15, 30), pos + Vector2(size.x * 0.5, -22), pos + Vector2(size.x + 15, 30)]), Color("#69483b"))
 	draw_line(pos + Vector2(size.x * 0.5, 0), pos + Vector2(size.x * 0.5, 28), Color("#d2a978"), 4)
-	draw_rect(Rect2(pos + Vector2(size.x * 0.5 - 13, size.y - 32), Vector2(26, 60)), Color("#604332"))
 	draw_rect(Rect2(pos + Vector2(20, 48), Vector2(24, 22)), Color("#8bc0b4"))
 	draw_rect(Rect2(pos + Vector2(size.x - 46, 48), Vector2(24, 22)), Color("#8bc0b4"))
 	draw_rect(Rect2(pos + Vector2(size.x * 0.5 - 17, size.y - 34), Vector2(34, 62)), Color("#604332"))
