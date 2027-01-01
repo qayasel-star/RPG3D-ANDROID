@@ -439,8 +439,8 @@ func _setup_player_sprite() -> void:
 	frames.remove_animation("default")
 	var directions := ["down", "left", "right", "up"]
 	for row in range(4):
-		var walk_name := "walk_" + directions[row]
-		var idle_name := "idle_" + directions[row]
+		var walk_name: String = "walk_" + directions[row]
+		var idle_name: String = "idle_" + directions[row]
 		frames.add_animation(walk_name)
 		frames.set_animation_speed(walk_name, 8.0)
 		frames.set_animation_loop(walk_name, true)
