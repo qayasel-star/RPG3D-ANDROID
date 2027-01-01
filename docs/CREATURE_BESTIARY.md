@@ -108,3 +108,17 @@ Cada criatura debe recibir un conjunto de clips o animaciones procedurales equiv
 
 ## Estado honesto
 Este archivo amplía el diseño visual y la planificación. Las 18 criaturas nuevas son conceptos documentados, no modelos añadidos al juego. Los seis prototipos anteriores siguen siendo los únicos monstruos visuales incorporados. No se ha ejecutado Godot ni compilado APK como parte de esta fase.
+
+
+## IA y combate de criaturas — Bloque 01
+
+Los tres limos del prólogo ya tienen un primer ciclo de combate funcional:
+- Detección de jugador por radio de agresividad y persecución con velocidad propia.
+- Retorno gradual a su posición territorial cuando el jugador escapa.
+- Preparación del ataque con ventana de anticipación visible; el golpe se resuelve al terminar esa ventana.
+- La esquiva y la invulnerabilidad del Paladín pueden evitar el impacto si se activan antes de la resolución.
+- Enfriamiento individual por criatura, sin compartir un temporizador global.
+- El Limo sombrío tiene mayor alcance de detección, velocidad, resistencia y daño que los limos errantes.
+- Señal visual de preparación y recuperación; siluetas diferenciadas para Limo errante y Limo sombrío.
+
+**Límites pendientes:** no hay navegación alrededor de obstáculos complejos, ataques a distancia, estados de grupo, botín, afinidades elementales ni animaciones dedicadas de ataque/impacto/derrota. La IA actual es una primera base jugable, no el comportamiento final del bestiario.
