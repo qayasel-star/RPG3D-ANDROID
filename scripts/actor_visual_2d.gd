@@ -62,17 +62,17 @@ func _draw_npc() -> void:
 
 func _draw_enemy() -> void:
 	var wobble := sin(bob_phase * 5.0) * 2.0
-	draw_set_transform(Vector2(0, -17))
+	draw_set_transform(Vector2(0, -17), 0.0, Vector2(1.16, 0.84) if combat_state == "hit" else Vector2.ONE)
 	draw_ellipse_shadow(Vector2(0, 9), Vector2(20, 9))
 	if actor_name == "Limo sombrío":
-		draw_circle(Vector2(0, wobble), 18, Color("#302d43"))
+		draw_circle(Vector2(0, wobble), 18, Color("#f1d6bd") if combat_state == "hit" else Color("#302d43"))
 		draw_colored_polygon(PackedVector2Array([Vector2(-13, -10 + wobble), Vector2(-19, -29 + wobble), Vector2(-4, -18 + wobble)]), Color("#665477"))
 		draw_colored_polygon(PackedVector2Array([Vector2(13, -10 + wobble), Vector2(19, -29 + wobble), Vector2(4, -18 + wobble)]), Color("#665477"))
 		draw_circle(Vector2(-6, -5 + wobble), 4, Color("#f2a66f"))
 		draw_circle(Vector2(6, -5 + wobble), 4, Color("#f2a66f"))
 		draw_arc(Vector2.ZERO, 23.0, 3.3, 6.1, 24, Color(0.53, 0.34, 0.69, 0.55), 3.0)
 	else:
-		draw_circle(Vector2(0, wobble), 15, body_color)
+		draw_circle(Vector2(0, wobble), 15, Color("#f1d6bd") if combat_state == "hit" else body_color)
 		draw_circle(Vector2(-11, 3 + wobble), 7, Color("#5b9a83"))
 		draw_circle(Vector2(11, 3 + wobble), 7, Color("#5b9a83"))
 		draw_circle(Vector2(-5, -5 + wobble), 3, Color("#e6f4c8"))
