@@ -39,6 +39,11 @@ var nearby_label: Label
 var health_label: Label
 var player_health := 100
 var attack_cooldown := 0.0
+var enemy_attack_cooldown := 0.0
+var player_class := "Paladín"
+var player_level := 1
+var player_xp := 0
+var class_label: Label
 var enemies: Array[Dictionary] = [
 	{"name":"Limo errante","pos":Vector2(720, 760),"hp":3,"alive":true},
 	{"name":"Limo errante","pos":Vector2(1740, 720),"hp":3,"alive":true},
@@ -91,6 +96,21 @@ func _build_interface() -> void:
 	health_label.add_theme_font_size_override("font_size", 14)
 	health_label.add_theme_color_override("font_color", Color("#f2b3a1"))
 	hud.add_child(health_label)
+	class_label = Label.new()
+	class_label.text = "CLASE  PALADÍN  ·  NIVEL 1  ·  EXP 0/30"
+	class_label.position = Vector2(26, 132)
+	class_label.add_theme_font_size_override("font_size", 13)
+	class_label.add_theme_color_override("font_color", Color("#d8e8f4"))
+	hud.add_child(class_label)
+	var class_button := Button.new()
+	class_button.text = "CAMBIAR CLASE"
+	class_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	class_button.position = Vector2(-180, 20)
+	class_button.size = Vector2(154, 48)
+	class_button.add_theme_font_size_override("font_size", 13)
+	class_button.add_theme_stylebox_override("normal", _button_style(Color("#4e607d")))
+	class_button.pressed.connect(_switch_class)
+	hud.add_child(class_button)
 	inventory_label.text = "MOCHILA  0 objetos"
 	inventory_label.position = Vector2(26, 82)
 	inventory_label.add_theme_font_size_override("font_size", 14)
@@ -176,6 +196,7 @@ func _on_joystick_changed(value: Vector2) -> void:
 func _process(delta: float) -> void:
 	world_time += delta
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
 	_update_enemies(delta)
 	var input_dir := joystick_vector
 	input_dir.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
@@ -302,10 +323,10 @@ func _update_enemies(delta: float) -> void:
 			var candidate: Vector2 = enemy.pos + to_player.normalized() * 74.0 * delta
 			if not _blocked(candidate):
 				enemy.pos = candidate
-		elif distance <= 32.0 and attack_cooldown <= 0.0:
+		elif distance <= 32.0 and enemy_attack_cooldown <= 0.0:
 			player_health = maxi(0, player_health - 6)
 			health_label.text = "VIDA  %d/100" % player_health
-			attack_cooldown = 0.8
+			enemy_attack_cooldown = 0.9
 			if player_health == 0:
 				player_health = 100
 				player_pos = Vector2(1080, 1030)
@@ -313,30 +334,57 @@ func _update_enemies(delta: float) -> void:
 				dialogue_label.text = "Regresaste a Greenhollow y recuperaste fuerzas."
 				dialogue_timer = 4.0
 
+func _switch_class() -> void:
+	player_class = "Mago" if player_class == "Paladín" else "Paladín"
+	_update_class_label()
+	dialogue_label.text = "Ahora combates como %s. %s" % [player_class, "Tus golpes son firmes y cercanos." if player_class == "Paladín" else "Tus ataques alcanzan a los enemigos desde lejos."]
+	dialogue_timer = 4.0
+
+func _update_class_label() -> void:
+	class_label.text = "CLASE  %s  ·  NIVEL %d  ·  EXP %d/30" % [player_class.to_upper(), player_level, player_xp]
+
 func _attack() -> void:
 	if attack_cooldown > 0.0:
 		return
-	attack_cooldown = 0.38
+	var attack_range := 86.0 if player_class == "Paladín" else 190.0
+	var attack_damage := 2 if player_class == "Paladín" else 1
+	attack_cooldown = 0.52 if player_class == "Paladín" else 0.72
 	var chosen := -1
-	var nearest := 88.0
+	var nearest := attack_range
 	for i in range(enemies.size()):
 		var enemy: Dictionary = enemies[i]
-		if enemy.alive:
-			var distance: float = player_pos.distance_to(enemy.pos)
-			if distance < nearest:
-				nearest = distance
-				chosen = i
+		if not enemy.alive:
+			continue
+		var offset: Vector2 = enemy.pos - player_pos
+		var distance := offset.length()
+		if distance >= nearest:
+			continue
+		var direction_dot := player_facing.normalized().dot(offset.normalized())
+		if direction_dot < (0.15 if player_class == "Paladín" else 0.35):
+			continue
+		nearest = distance
+		chosen = i
 	if chosen == -1:
-		dialogue_label.text = "No hay criaturas al alcance. Busca los limos del bosque."
+		dialogue_label.text = "No hay criaturas frente a ti y al alcance de tu ataque."
+		dialogue_timer = 3.0
 	else:
 		var target: Dictionary = enemies[chosen]
-		target.hp = int(target.hp) - 1
+		target.hp = int(target.hp) - attack_damage
 		if int(target.hp) <= 0:
 			target.alive = false
-			dialogue_label.text = "¡Criatura derrotada! El sendero está más seguro."
+			player_xp += 15
+			while player_xp >= 30:
+				player_xp -= 30
+				player_level += 1
+				player_health = mini(100, player_health + 20)
+			health_label.text = "VIDA  %d/100" % player_health
+			_update_class_label()
+			dialogue_label.text = "¡%s derrotado! +15 EXP. Nivel %d." % [target.name, player_level]
 		else:
-			dialogue_label.text = "Golpe acertado. Resistencia restante: %d." % int(target.hp)
-	dialogue_timer = 3.0
+			dialogue_label.text = "%s: impacto de %d. Resistencia: %d." % [player_class, attack_damage, int(target.hp)]
+			dialogue_timer = 3.0
+		if int(target.hp) <= 0:
+			dialogue_timer = 4.0
 	queue_redraw()
 
 func _draw_enemies() -> void:
