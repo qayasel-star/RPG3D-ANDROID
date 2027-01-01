@@ -243,9 +243,15 @@ func _process(delta: float) -> void:
 				player_pos.y = slide_y.y
 	else:
 		_update_player_animation(false)
-	camera_offset = player_pos - get_viewport_rect().size * 0.5
-	camera_offset.x = clampf(camera_offset.x, 0, WORLD_SIZE.x - get_viewport_rect().size.x)
-	camera_offset.y = clampf(camera_offset.y, 0, WORLD_SIZE.y - get_viewport_rect().size.y)
+	var viewport_size := get_viewport_rect().size
+	camera_offset = player_pos - viewport_size * 0.5
+	# Evita límites negativos cuando la ventana de prueba es mayor que el mapa.
+	var camera_max := Vector2(
+		maxf(0.0, WORLD_SIZE.x - viewport_size.x),
+		maxf(0.0, WORLD_SIZE.y - viewport_size.y)
+	)
+	camera_offset.x = clampf(camera_offset.x, 0.0, camera_max.x)
+	camera_offset.y = clampf(camera_offset.y, 0.0, camera_max.y)
 	if is_instance_valid(player_sprite):
 		player_sprite.position = player_pos - camera_offset + Vector2(0, -12)
 	queue_redraw()
