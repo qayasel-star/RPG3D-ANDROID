@@ -132,3 +132,13 @@ El combate del prólogo ahora incorpora:
 - Señal circular clara de impacto y estados separados de preparación, recuperación y golpe recibido.
 
 Esto mejora la lectura táctica del intercambio. El retroceso aún no es una animación corporal completa y deberá evolucionar cuando se integren sprites de criaturas con ciclos de combate propios.
+
+
+### Lectura de daño y respuesta visual — ajuste técnico
+
+- Las barras de vida de cada criatura utilizan ahora su salud máxima real (3 para los limos errantes y 4 para el Limo sombrío), en lugar de asumir un máximo común.
+- Los impactos actualizan inmediatamente la barra y ocultan al enemigo al ser derrotado.
+- El impacto incluye un breve aplastamiento horizontal/vertical y destello claro, además de la señal circular ya existente.
+- El Mago y el Paladín comparten la sincronización visual de salud; se conserva el retroceso diferenciado por clase.
+
+**Pendiente:** sustituir estos efectos de dibujo por animaciones de sprites dedicadas cuando se produzca el arte final de cada familia.
