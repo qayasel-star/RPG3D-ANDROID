@@ -81,6 +81,44 @@ func _draw_npc() -> void:
 		draw_line(Vector2(-8, -29), Vector2(8, -29), Color("#e0c78e"), 3)
 	elif actor_role == "Granjero":
 		draw_line(Vector2(-10, -14), Vector2(10, -14), Color("#d9bd78"), 3)
+	# Rasgos individuales: cada habitante tiene una pieza reconocible además del color y oficio.
+	match actor_name:
+		"Maela":
+			draw_circle(Vector2(-10, -7), 5, Color("#aeb9b0"))
+			draw_circle(Vector2(-10, -7), 2, Color("#e5d5a1"))
+			draw_line(Vector2(-5, -11), Vector2(5, -4), Color("#d7c18b"), 2)
+		"Taren":
+			draw_rect(Rect2(Vector2(8, -5), Vector2(6, 12)), Color("#b69a68"))
+			draw_line(Vector2(9, -3), Vector2(13, -3), Color("#6b5740"), 1)
+			draw_line(Vector2(9, 1), Vector2(13, 1), Color("#6b5740"), 1)
+		"Iria":
+			draw_line(Vector2(-7, -27), Vector2(-12, -34), Color("#557d49"), 2)
+			draw_circle(Vector2(-13, -35), 3, Color("#e4c77e"))
+			draw_circle(Vector2(10, 1), 4, Color("#9a704d"))
+		"Eldo":
+			draw_rect(Rect2(Vector2(-7, 0), Vector2(14, 9)), Color("#76543e"))
+			draw_line(Vector2(12, -10), Vector2(17, -2), Color("#9a9da0"), 3)
+			draw_rect(Rect2(Vector2(14, -13), Vector2(6, 5)), Color("#8b9293"))
+		"Nima":
+			draw_rect(Rect2(Vector2(-8, -1), Vector2(16, 11)), Color("#e0c6b0"))
+			draw_line(Vector2(-5, -28), Vector2(2, -31), Color("#d77d9c"), 3)
+			draw_circle(Vector2(3, -31), 2, Color("#f1c4d2"))
+		"Borin":
+			draw_arc(Vector2(0, -25), 10, PI, TAU, 20, Color("#c9a45f"), 4)
+			draw_line(Vector2(-11, -25), Vector2(11, -25), Color("#d9bd78"), 3)
+			draw_circle(Vector2(10, 1), 4, Color("#a47a4f"))
+		"Sella":
+			draw_arc(Vector2(0, -26), 10, PI, TAU, 20, Color("#80649a"), 4)
+			draw_circle(Vector2(10, 0), 4, Color("#e3bd70"))
+			draw_circle(Vector2(10, 0), 2, Color("#fff0b7"))
+		"Oren":
+			draw_line(Vector2(-7, -29), Vector2(7, -29), Color("#8eafc5"), 3)
+			draw_line(Vector2(12, -7), Vector2(17, 7), Color("#9da6a8"), 3)
+			draw_circle(Vector2(17, 7), 2, Color("#d6bd83"))
+	# Ojos, nariz y flequillo dan lectura facial a tamaño de teléfono.
+	draw_circle(Vector2(-3, -22), 1.25, Color("#49362f"))
+	draw_circle(Vector2(3, -22), 1.25, Color("#49362f"))
+	draw_circle(Vector2(0, -18), 1.0, Color("#b77e67"))
 	draw_set_transform(Vector2.ZERO)
 	draw_string(ThemeDB.fallback_font, Vector2(-42, -48), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 84, 12, Color("#fff1d0"))
 
