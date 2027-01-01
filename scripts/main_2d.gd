@@ -58,6 +58,8 @@ var player_class := "Paladín"
 var player_level := 1
 var player_xp := 0
 var class_label: Label
+var skill_button: Button
+var dodge_button: Button
 var enemies: Array[Dictionary] = [
 	{"name":"Limo errante","pos":Vector2(720, 760),"hp":3,"alive":true},
 	{"name":"Limo errante","pos":Vector2(1740, 720),"hp":3,"alive":true},
@@ -179,7 +181,7 @@ func _build_interface() -> void:
 	attack_button.pressed.connect(_attack)
 	hud.add_child(attack_button)
 
-	var skill_button := Button.new()
+	skill_button = Button.new()
 	skill_button.text = "HABILIDAD"
 	skill_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	skill_button.position = Vector2(-190, -390)
@@ -189,7 +191,7 @@ func _build_interface() -> void:
 	skill_button.pressed.connect(_use_class_skill)
 	hud.add_child(skill_button)
 
-	var dodge_button := Button.new()
+	dodge_button = Button.new()
 	dodge_button.text = "ESQUIVAR"
 	dodge_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	dodge_button.position = Vector2(-190, -320)
@@ -257,6 +259,10 @@ func _process(delta: float) -> void:
 	skill_cooldown = maxf(0.0, skill_cooldown - delta)
 	player_invulnerability = maxf(0.0, player_invulnerability - delta)
 	skill_effect_timer = maxf(0.0, skill_effect_timer - delta)
+	if is_instance_valid(skill_button):
+		skill_button.text = "HABILIDAD" if skill_cooldown <= 0.0 else "HABILIDAD %.0fs" % ceilf(skill_cooldown)
+	if is_instance_valid(dodge_button):
+		dodge_button.text = "ESQUIVAR" if dodge_cooldown <= 0.0 else "ESQUIVAR %.0fs" % ceilf(dodge_cooldown)
 	_update_enemies(delta)
 	_sync_actor_visuals()
 	var input_dir := joystick_vector
@@ -298,7 +304,12 @@ func _process(delta: float) -> void:
 		actor_layer.position = -camera_offset
 	if is_instance_valid(player_sprite):
 		player_sprite.position = player_pos + Vector2(0, 16)
-		player_sprite.modulate = Color(0.62, 0.88, 1.0, 0.88) if dodge_timer > 0.0 else Color.WHITE
+		if dodge_timer > 0.0:
+			player_sprite.modulate = Color(0.62, 0.88, 1.0, 0.88)
+		elif player_invulnerability > 0.0:
+			player_sprite.modulate = Color(1.0, 0.86, 0.48, 0.95)
+		else:
+			player_sprite.modulate = Color.WHITE
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	queue_redraw()
 	if dialogue_timer > 0:
@@ -444,6 +455,8 @@ func _use_class_skill() -> void:
 		player_health = mini(100, player_health + 22)
 		player_invulnerability = 1.1
 		skill_effect_is_magic = false
+		skill_effect_position = player_pos
+		skill_effect_timer = 0.55
 		dialogue_label.text = "¡Guardia radiante! Recuperas salud y resistes los golpes."
 		skill_cooldown = 12.0
 	else:
