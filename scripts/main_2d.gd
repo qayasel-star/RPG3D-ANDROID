@@ -61,9 +61,9 @@ var class_label: Label
 var skill_button: Button
 var dodge_button: Button
 var enemies: Array[Dictionary] = [
-	{"name":"Limo errante","pos":Vector2(720, 760),"hp":3,"alive":true},
-	{"name":"Limo errante","pos":Vector2(1740, 720),"hp":3,"alive":true},
-	{"name":"Limo sombrío","pos":Vector2(570, 1260),"hp":4,"alive":true}
+	{"name":"Limo errante","pos":Vector2(720, 760),"home":Vector2(720, 760),"hp":3,"alive":true,"speed":58.0,"aggro":290.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.42},
+	{"name":"Limo errante","pos":Vector2(1740, 720),"home":Vector2(1740, 720),"hp":3,"alive":true,"speed":64.0,"aggro":310.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.38},
+	{"name":"Limo sombrío","pos":Vector2(570, 1260),"home":Vector2(570, 1260),"hp":4,"alive":true,"speed":82.0,"aggro":390.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.58}
 ]
 var obstacles: Array[Rect2] = []
 var player_sprite: AnimatedSprite2D
@@ -412,30 +412,51 @@ func _draw_resources() -> void:
 		draw_line(p + Vector2(0, -14), p + Vector2(0, 4), Color(1,1,1,0.5), 2)
 
 func _update_enemies(delta: float) -> void:
-	for enemy in enemies:
-		if not enemy.alive:
+	for i in range(enemies.size()):
+		var enemy: Dictionary = enemies[i]
+		if not bool(enemy.alive):
 			continue
+		enemy.attack_cooldown = maxf(0.0, float(enemy.attack_cooldown) - delta)
+		enemy.attack_timer = maxf(0.0, float(enemy.attack_timer) - delta)
 		var to_player: Vector2 = player_pos - enemy.pos
 		var distance := to_player.length()
-		if distance < 340.0 and distance > 32.0:
-			var candidate: Vector2 = enemy.pos + to_player.normalized() * 74.0 * delta
-			if not _blocked(candidate):
-				enemy.pos = candidate
-		elif distance <= 32.0 and enemy_attack_cooldown <= 0.0 and dodge_timer <= 0.0:
-			if player_invulnerability > 0.0:
-				enemy_attack_cooldown = 0.45
-				continue
-			player_health = maxi(0, player_health - 6)
-			_save_game()
-			health_label.text = "VIDA  %d/100" % player_health
-			enemy_attack_cooldown = 0.9
-			if player_health == 0:
-				player_health = 100
-				player_pos = Vector2(1080, 1030)
+		var home_distance: float = enemy.pos.distance_to(enemy.home)
+		var aggro_range: float = float(enemy.aggro)
+		var desired_state := "idle"
+		if distance <= aggro_range and home_distance < 430.0:
+			if distance > 54.0 and float(enemy.attack_timer) <= 0.0:
+				desired_state = "chase"
+				var speed: float = float(enemy.speed)
+				var candidate: Vector2 = enemy.pos + to_player.normalized() * speed * delta
+				if not _blocked(candidate):
+					enemy.pos = candidate
+			elif distance <= 54.0:
+				if float(enemy.attack_timer) <= 0.0 and float(enemy.attack_cooldown) <= 0.0:
+					enemy.attack_timer = float(enemy.windup)
+					desired_state = "windup"
+				elif float(enemy.attack_timer) > 0.0:
+					desired_state = "windup"
+		else:
+			if home_distance > 12.0:
+				desired_state = "return"
+				var home_direction: Vector2 = enemy.home - enemy.pos
+				var return_step: Vector2 = enemy.pos + home_direction.normalized() * float(enemy.speed) * 0.65 * delta
+				if not _blocked(return_step):
+					enemy.pos = return_step
+		if float(enemy.attack_timer) <= 0.0 and desired_state == "windup":
+			if distance <= 66.0 and dodge_timer <= 0.0 and player_invulnerability <= 0.0:
+				player_health = maxi(0, player_health - (9 if enemy.name == "Limo sombrío" else 6))
+				health_label.text = "VIDA  %d/100" % player_health
+				if player_health == 0:
+					player_health = 100
+					player_pos = Vector2(1080, 1030)
+					dialogue_label.text = "Regresaste a Greenhollow y recuperaste fuerzas."
+					dialogue_timer = 4.0
 				_save_game()
-				health_label.text = "VIDA  100/100"
-				dialogue_label.text = "Regresaste a Greenhollow y recuperaste fuerzas."
-				dialogue_timer = 4.0
+			enemy.attack_cooldown = 1.15 if enemy.name == "Limo sombrío" else 1.35
+			desired_state = "recover"
+		if i < enemy_visuals.size():
+			enemy_visuals[i].call("set_state", desired_state)
 
 
 func _dodge() -> void:
