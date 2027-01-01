@@ -133,3 +133,30 @@ El inventario será una colección de datos independiente de la interfaz, con ID
 ## Estado de implementación — inventario y recolección
 
 Se ha añadido una maqueta visual del inventario con botón «MOCHILA», tecla B, categorías, 12 espacios de ejemplo y contador ilustrativo de capacidad 08/30. Los objetos y cantidades son muestras estáticas. No existe todavía almacenamiento real, equipamiento, consumo, fabricación, nodos interactivos, recolección ni reaparición. La especificación anterior define el comportamiento que deberá implementarse y probarse posteriormente.
+
+## Auditoría de implementación vigente — prototipo 2D Android
+
+Esta sección prevalece sobre cualquier nota de estado anterior que describa exclusivamente maquetas visuales. Refleja el código de `scripts/main_2d.gd` y `scripts/actor_visual_2d.gd` en la rama `main`.
+
+### Implementado y conectado
+- **Movimiento:** joystick táctil y teclado, movimiento en ocho direcciones, colisiones, deslizamiento junto a obstáculos y cámara con límites.
+- **Esquiva:** desplazamiento rápido direccional, ventana breve de invulnerabilidad y enfriamiento con feedback visual.
+- **Clases:** cambio entre Paladín y Mago. El Paladín golpea a corta distancia y usa Guardia radiante; el Mago ataca a distancia y usa Nova arcana.
+- **Combate:** selección de objetivo frontal, daño, enfriamiento, salud de enemigos, retroceso, aturdimiento, avisos de ataque, persecución y retorno al punto de origen.
+- **Progresión:** experiencia por derrotas, subida de nivel, curación parcial al subir y visualización de clase/nivel/EXP.
+- **NPC:** ocho habitantes de Greenhollow con diálogos propios, registro persistente de visitas e indicadores de misión/proximidad.
+- **Misión inicial:** conocer a los ocho habitantes; al completar el objetivo se concede una sola recompensa de 30 EXP. El diario lista habitantes conocidos y pendientes. El estado de recompensa se guarda y se migra para impedir duplicaciones en partidas existentes.
+- **Recolección:** cuatro nodos interactivos de muestra (hierba luminosa, cristal verde, setas azules y mineral de cobre), entrega de cantidades a una mochila de diccionario y persistencia de nodos consumidos.
+- **Guardado:** posición, salud, clase, nivel, EXP, visitas, progreso de misión, inventario, nodos recolectados y estado/posición/salud de enemigos.
+
+### Parcial o provisional
+- La misión de conocer habitantes es una misión jugable inicial, pero no constituye la cadena narrativa completa del prólogo.
+- El inventario conserva cantidades, pero no tiene todavía panel funcional de 30 espacios, equipamiento, uso/consumo, rarezas, división de pilas ni fabricación.
+- El combate funciona, pero faltan animaciones dedicadas completas, botín, estadísticas ampliadas, estados alterados y más patrones de criaturas.
+- Los actores tienen identidades y estados visuales, pero se dibujan parcialmente mediante código; no son spritesheets finales.
+- El escenario tiene composición, detalles y atmósfera, pero el terreno, árboles, edificios y varios efectos siguen siendo dibujo procedural, no un tileset final.
+- No están implementadas todavía la cámara de ruinas, el acertijo, el guardián menor ni el cierre narrativo del prólogo.
+- No se ha realizado prueba manual en teléfono físico ni auditoría de rendimiento en dispositivos reales.
+
+### Próximos sistemas que no deben confundirse con contenido existente
+Árbol de habilidades, equipo funcional, atributos completos, economía/comercio, rutinas diarias de NPC, misiones ramificadas, crafting, mascotas/monturas, mazmorra y jefe menor siguen pendientes de implementación en este bloque o en bloques posteriores según su prioridad.
