@@ -1,11 +1,11 @@
-; Godot project configuration.
+; Godot project configuration — 2D top-down RPG.
 config_version=5
 
 [application]
-config/name="RPG3D Android"
-run/main_scene="res://scenes/main.tscn"
+config/name="Valle Esmeralda — RPG 2D"
+run/main_scene="res://scenes/main_2d.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/description="RPG 3D offline para Android, con mundo inicial expansible."
+config/description="RPG de fantasia 2D cenital para Android. Exploracion, habitantes y recoleccion."
 
 [display]
 window/size/viewport_width=1280
@@ -17,6 +17,5 @@ window/stretch/aspect="expand"
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/vram_compression/import_etc2_astc=true
 textures/default_filters/use_nearest_mipmap_filter=false
-environment/defaults/default_clear_color=Color(0.42, 0.67, 0.86, 1)
+environment/defaults/default_clear_color=Color(0.32, 0.48, 0.29, 1)
