@@ -11,6 +11,8 @@ var health := 4
 var max_health := 4
 var bob_phase := 0.0
 var combat_state := "idle"
+var quest_available := false
+var interaction_nearby := false
 
 func set_state(value: String) -> void:
 	if combat_state == value:
@@ -33,6 +35,18 @@ func configure_enemy(display_name: String, current_health: int, health_limit: in
 	body_color = Color("#51435f") if display_name == "Limo sombrío" else Color("#426b63")
 	queue_redraw()
 
+func set_quest_available(value: bool) -> void:
+	if quest_available == value:
+		return
+	quest_available = value
+	queue_redraw()
+
+func set_interaction_nearby(value: bool) -> void:
+	if interaction_nearby == value:
+		return
+	interaction_nearby = value
+	queue_redraw()
+
 func set_health(value: int, limit: int) -> void:
 	health = value
 	max_health = maxi(1, limit)
@@ -51,6 +65,8 @@ func _draw() -> void:
 func _draw_npc() -> void:
 	var bob := sin(bob_phase * 2.0) * 1.5
 	draw_set_transform(Vector2(0, -15.0 + bob))
+	if interaction_nearby:
+		draw_arc(Vector2(0, 5), 20.0, 0.0, TAU, 32, Color(0.95, 0.84, 0.53, 0.8), 2.0)
 	draw_ellipse_shadow(Vector2(0, 13), Vector2(13, 6))
 	# Piernas, botas y túnica con ribete para evitar la silueta de maniquí plano.
 	draw_rect(Rect2(Vector2(-8, 3), Vector2(7, 13)), Color("#51443a"))
@@ -120,6 +136,11 @@ func _draw_npc() -> void:
 	draw_circle(Vector2(3, -22), 1.25, Color("#49362f"))
 	draw_circle(Vector2(0, -18), 1.0, Color("#b77e67"))
 	draw_set_transform(Vector2.ZERO)
+	if quest_available:
+		var pulse := 0.78 + 0.22 * sin(bob_phase * 3.2)
+		var marker := PackedVector2Array([Vector2(0, -57), Vector2(6, -51), Vector2(0, -45), Vector2(-6, -51)])
+		draw_colored_polygon(marker, Color(1.0, 0.79, 0.31, pulse))
+		draw_polyline(PackedVector2Array([marker[0], marker[1], marker[2], marker[3], marker[0]]), Color("#fff0b5"), 1.5, true)
 	draw_string(ThemeDB.fallback_font, Vector2(-42, -48), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 84, 12, Color("#fff1d0"))
 
 func _draw_enemy() -> void:
