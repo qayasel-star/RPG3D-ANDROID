@@ -62,11 +62,20 @@ jobs:
           godot --headless --verbose --path . --export-debug "Android" build/RPG3D-ANDROID.apk
           test -s build/RPG3D-ANDROID.apk
 
+      - name: Report beta APK size and checksum
+        run: |
+          APK_SIZE=$(stat -c%s build/RPG3D-ANDROID.apk)
+          APK_MB=$(awk "BEGIN {printf \"%.2f\", $APK_SIZE / 1048576}")
+          APK_SHA=$(sha256sum build/RPG3D-ANDROID.apk | cut -d" " -f1)
+          echo "APK size: ${APK_MB} MB (${APK_SIZE} bytes)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256: ${APK_SHA}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$APK_SIZE" -ge 1073741824 ]; then echo "::warning::Beta APK exceeds the 1 GB project target."; fi
+
       - name: Upload APK artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: RPG3D-ANDROID-debug
+          name: RPG3D-ANDROID-beta-0.1.0-debug
           path: build/RPG3D-ANDROID.apk
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
