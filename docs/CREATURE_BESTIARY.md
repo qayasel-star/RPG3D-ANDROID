@@ -122,3 +122,13 @@ Los tres limos del prólogo ya tienen un primer ciclo de combate funcional:
 - Señal visual de preparación y recuperación; siluetas diferenciadas para Limo errante y Limo sombrío.
 
 **Límites pendientes:** no hay navegación alrededor de obstáculos complejos, ataques a distancia, estados de grupo, botín, afinidades elementales ni animaciones dedicadas de ataque/impacto/derrota. La IA actual es una primera base jugable, no el comportamiento final del bestiario.
+
+
+### Reacción a impactos — actualización
+
+El combate del prólogo ahora incorpora:
+- Retroceso al recibir golpes: mayor desplazamiento con el ataque cercano del Paladín y retroceso más leve con el Mago.
+- Aturdimiento breve que interrumpe la preparación de un ataque enemigo.
+- Señal circular clara de impacto y estados separados de preparación, recuperación y golpe recibido.
+
+Esto mejora la lectura táctica del intercambio. El retroceso aún no es una animación corporal completa y deberá evolucionar cuando se integren sprites de criaturas con ciclos de combate propios.
