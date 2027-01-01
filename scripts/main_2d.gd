@@ -327,10 +327,14 @@ func _draw() -> void:
 	draw_set_transform(-camera_offset)
 	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color("#527c4b"))
 	_draw_grass()
+	_draw_ground_details()
 	_draw_lake()
+	_draw_lakeside_details()
 	_draw_paths()
 	_draw_village()
+	_draw_village_details()
 	_draw_forest()
+	_draw_forest_floor()
 	_draw_resources()
 	_draw_attack_effect()
 	_draw_skill_effect()
@@ -379,11 +383,20 @@ func _draw_village() -> void:
 func _draw_house(pos: Vector2, size: Vector2, wall: Color) -> void:
 	draw_rect(Rect2(pos + Vector2(0, 22), size), Color("#594936"))
 	draw_rect(Rect2(pos + Vector2(7, 29), size - Vector2(14, 7)), wall)
+	draw_rect(Rect2(pos + Vector2(10, 34), Vector2(size.x - 20, 5)), wall.darkened(0.12))
 	draw_colored_polygon(PackedVector2Array([pos + Vector2(-15, 30), pos + Vector2(size.x * 0.5, -22), pos + Vector2(size.x + 15, 30)]), Color("#69483b"))
 	draw_line(pos + Vector2(size.x * 0.5, 0), pos + Vector2(size.x * 0.5, 28), Color("#d2a978"), 4)
 	draw_rect(Rect2(pos + Vector2(size.x * 0.5 - 13, size.y - 32), Vector2(26, 60)), Color("#604332"))
 	draw_rect(Rect2(pos + Vector2(20, 48), Vector2(24, 22)), Color("#8bc0b4"))
 	draw_rect(Rect2(pos + Vector2(size.x - 46, 48), Vector2(24, 22)), Color("#8bc0b4"))
+	draw_rect(Rect2(pos + Vector2(size.x * 0.5 - 17, size.y - 34), Vector2(34, 62)), Color("#604332"))
+	draw_rect(Rect2(pos + Vector2(size.x * 0.5 - 3, size.y - 32), Vector2(6, 58)), Color("#9b714a"))
+	draw_circle(pos + Vector2(size.x * 0.5 + 9, size.y - 5), 2.5, Color("#e8c77d"))
+	draw_line(pos + Vector2(24, 49), pos + Vector2(44, 49), Color("#d5c39b"), 3)
+	draw_line(pos + Vector2(size.x - 46, 49), pos + Vector2(size.x - 22, 49), Color("#d5c39b"), 3)
+	for plank in range(1, 5):
+		var roof_y := 5.0 + float(plank) * 5.0
+		draw_line(pos + Vector2(12 + plank * 2, roof_y), pos + Vector2(size.x - 12 - plank * 2, roof_y), Color("#8a5b45"), 2)
 
 func _draw_forest() -> void:
 	for i in range(68):
@@ -400,6 +413,77 @@ func _draw_tree(pos: Vector2, scale: float) -> void:
 	draw_circle(pos + Vector2(-15, -27) * scale, 19 * scale, Color("#4f7848"))
 	draw_circle(pos + Vector2(15, -30) * scale, 20 * scale, Color("#62884e"))
 	draw_circle(pos + Vector2(-3, -40) * scale, 15 * scale, Color("#78985a"))
+
+
+func _draw_ground_details() -> void:
+	# Manchas suaves de hierba y pequeñas flores; patrón determinista para evitar ruido aleatorio.
+	for i in range(54):
+		var x := float((i * 137 + 83) % 2140 + 30)
+		var y := float((i * 211 + 47) % 1440 + 30)
+		if Rect2(780, 550, 760, 500).has_point(Vector2(x, y)):
+			continue
+		var patch := Vector2(x, y)
+		draw_ellipse(patch, Vector2(13 + float(i % 4) * 3, 5 + float(i % 3)), Color(0.24, 0.34, 0.18, 0.16))
+		if i % 3 == 0:
+			_draw_flower(patch + Vector2(4, -2), 0.65 + float(i % 2) * 0.15, Color("#e8d99a") if i % 2 == 0 else Color("#d8a8c2"))
+
+func _draw_flower(pos: Vector2, scale: float, petal: Color) -> void:
+	draw_line(pos + Vector2(0, 5) * scale, pos + Vector2(0, -5) * scale, Color("#557d49"), 2.0 * scale)
+	for j in range(5):
+		var angle := TAU * float(j) / 5.0
+		draw_circle(pos + Vector2(cos(angle), sin(angle)) * 4.0 * scale, 2.8 * scale, petal)
+	draw_circle(pos, 2.0 * scale, Color("#e8bd62"))
+
+func _draw_lakeside_details() -> void:
+	for i in range(18):
+		var angle := -0.65 + float(i) * 0.075
+		var p := Vector2(470 + cos(angle) * 193, 420 + sin(angle) * 124)
+		draw_line(p, p + Vector2(sin(angle) * 7, -17 - float(i % 4) * 3), Color("#78965d"), 3)
+		draw_line(p + Vector2(sin(angle) * 7, -17 - float(i % 4) * 3), p + Vector2(sin(angle) * 7 + 7, -13 - float(i % 4) * 3), Color("#9aab6c"), 2)
+	for i in range(8):
+		var p := Vector2(360 + float((i * 53) % 190), 405 + float((i * 29) % 82))
+		var shimmer := 0.45 + 0.25 * sin(world_time * 1.7 + float(i))
+		draw_line(p, p + Vector2(10 + float(i % 3) * 4, 0), Color(0.82, 0.94, 0.84, shimmer), 2)
+
+func _draw_village_details() -> void:
+	# Huerto, leña, macetas, faroles y mobiliario para dar escala y vida al asentamiento.
+	draw_rect(Rect2(1460, 790, 86, 58), Color("#71553a"))
+	draw_rect(Rect2(1465, 795, 76, 48), Color("#765d3c"))
+	for row in range(3):
+		for col in range(5):
+			var p := Vector2(1474 + col * 14, 804 + row * 13)
+			draw_line(p, p + Vector2(0, -8), Color("#557d45"), 3)
+			draw_ellipse(p + Vector2(0, -8), Vector2(5, 2.5), Color("#91a85b"))
+	for i in range(4):
+		var p := Vector2(900 + i * 12, 930)
+		draw_line(p, p + Vector2(26, 0), Color("#8c6845"), 5)
+		draw_circle(p + Vector2(2, 0), 3, Color("#d0a875"))
+	for p in [Vector2(910, 760), Vector2(1510, 720), Vector2(1080, 940)]:
+		draw_ellipse(p + Vector2(0, 5), Vector2(10, 4), Color(0.08, 0.12, 0.08, 0.3))
+		draw_rect(Rect2(p + Vector2(-3, -12), Vector2(6, 17)), Color("#71533a"))
+		draw_circle(p + Vector2(0, -15), 8, Color("#e8c77d"))
+		draw_circle(p + Vector2(0, -15), 4, Color("#fff0bd"))
+	_draw_flower(Vector2(970, 925), 1.0, Color("#d9a9c2"))
+	_draw_flower(Vector2(1550, 860), 0.9, Color("#e6d79b"))
+	# Señal de entrada de Greenhollow.
+	draw_rect(Rect2(815, 675, 7, 62), Color("#76543a"))
+	draw_rect(Rect2(822, 680, 68, 27), Color("#8d6848"))
+	draw_string(ThemeDB.fallback_font, Vector2(827, 699), "GREENHOLLOW", HORIZONTAL_ALIGNMENT_LEFT, 62, 8, Color("#f4e5bd"))
+
+func _draw_forest_floor() -> void:
+	for i in range(38):
+		var x := float((i * 181 + 121) % 2100 + 40)
+		var y := float((i * 113 + 331) % 1400 + 40)
+		if Rect2(780, 550, 760, 500).has_point(Vector2(x, y)) or Vector2(x, y).distance_to(Vector2(470, 420)) < 235:
+			continue
+		var p := Vector2(x, y)
+		draw_ellipse(p + Vector2(0, 5), Vector2(12, 5), Color(0.17, 0.23, 0.13, 0.28))
+		if i % 2 == 0:
+			draw_circle(p + Vector2(-4, 0), 5, Color("#6d8c50"))
+			draw_circle(p + Vector2(3, -2), 4, Color("#87a65c"))
+		else:
+			draw_circle(p, 4, Color("#9a805a"))
+			draw_circle(p + Vector2(6, 2), 3, Color("#b39a70"))
 
 func _draw_resources() -> void:
 	for i in range(RESOURCES.size()):
@@ -593,7 +677,7 @@ func _draw_enemies() -> void:
 		draw_circle(p + Vector2(6, -5 + wobble), 4, Color("#d8f0c8"))
 		draw_line(p + Vector2(-8, 4), p + Vector2(8, 4), Color("#263d38"), 3)
 		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
-		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34.0 * float(enemy.hp) / 4.0, 5)), Color("#cf6658"))
+		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34.0 * float(enemy.hp) / float(enemy.max_hp), 5)), Color("#cf6658"))
 
 
 func _draw_skill_effect() -> void:
