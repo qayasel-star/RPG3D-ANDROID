@@ -43,7 +43,7 @@ func _draw() -> void:
 
 func _draw_npc() -> void:
 	var bob := sin(bob_phase * 2.0) * 1.5
-	draw_set_transform(Vector2(0, bob))
+	draw_set_transform(Vector2(0, -15.0 + bob))
 	draw_ellipse_shadow(Vector2(0, 13), Vector2(13, 6))
 	draw_rect(Rect2(Vector2(-8, 2), Vector2(7, 13)), Color("#51443a"))
 	draw_rect(Rect2(Vector2(1, 2), Vector2(7, 13)), Color("#51443a"))
@@ -51,10 +51,11 @@ func _draw_npc() -> void:
 	draw_circle(Vector2(0, -18), 8, Color("#d9ad82"))
 	draw_arc(Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
 	draw_set_transform(Vector2.ZERO)
-	draw_string(ThemeDB.fallback_font, Vector2(-36, -32), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 72, 12, Color("#fff1d0"))
+	draw_string(ThemeDB.fallback_font, Vector2(-36, -47), actor_name, HORIZONTAL_ALIGNMENT_CENTER, 72, 12, Color("#fff1d0"))
 
 func _draw_enemy() -> void:
 	var wobble := sin(bob_phase * 5.0) * 2.0
+	draw_set_transform(Vector2(0, -17))
 	draw_ellipse_shadow(Vector2(0, 9), Vector2(20, 9))
 	draw_circle(Vector2(0, wobble), 17, body_color)
 	draw_circle(Vector2(-6, -5 + wobble), 4, Color("#d8f0c8"))
@@ -62,6 +63,7 @@ func _draw_enemy() -> void:
 	draw_line(Vector2(-8, 4), Vector2(8, 4), Color("#263d38"), 3)
 	draw_rect(Rect2(Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
 	draw_rect(Rect2(Vector2(-17, -28), Vector2(34.0 * float(health) / float(max_health), 5)), Color("#cf6658"))
+	draw_set_transform(Vector2.ZERO)
 
 func draw_ellipse_shadow(center: Vector2, radii: Vector2) -> void:
 	var points := PackedVector2Array()
