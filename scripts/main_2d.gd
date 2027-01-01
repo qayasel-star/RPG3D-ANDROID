@@ -49,6 +49,11 @@ var enemy_attack_cooldown := 0.0
 var dodge_timer := 0.0
 var dodge_cooldown := 0.0
 var dodge_direction := Vector2.DOWN
+var skill_cooldown := 0.0
+var player_invulnerability := 0.0
+var skill_effect_timer := 0.0
+var skill_effect_position := Vector2.ZERO
+var skill_effect_is_magic := false
 var player_class := "Paladín"
 var player_level := 1
 var player_xp := 0
@@ -174,6 +179,16 @@ func _build_interface() -> void:
 	attack_button.pressed.connect(_attack)
 	hud.add_child(attack_button)
 
+	var skill_button := Button.new()
+	skill_button.text = "HABILIDAD"
+	skill_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	skill_button.position = Vector2(-190, -390)
+	skill_button.size = Vector2(164, 54)
+	skill_button.add_theme_font_size_override("font_size", 15)
+	skill_button.add_theme_stylebox_override("normal", _button_style(Color("#765c91")))
+	skill_button.pressed.connect(_use_class_skill)
+	hud.add_child(skill_button)
+
 	var dodge_button := Button.new()
 	dodge_button.text = "ESQUIVAR"
 	dodge_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -239,6 +254,9 @@ func _process(delta: float) -> void:
 	attack_effect_timer = maxf(0.0, attack_effect_timer - delta)
 	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
 	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+	skill_cooldown = maxf(0.0, skill_cooldown - delta)
+	player_invulnerability = maxf(0.0, player_invulnerability - delta)
+	skill_effect_timer = maxf(0.0, skill_effect_timer - delta)
 	_update_enemies(delta)
 	_sync_actor_visuals()
 	var input_dir := joystick_vector
@@ -304,6 +322,7 @@ func _draw() -> void:
 	_draw_forest()
 	_draw_resources()
 	_draw_attack_effect()
+	_draw_skill_effect()
 
 func _draw_grass() -> void:
 	for y in range(18, 1500, 44):
@@ -392,6 +411,9 @@ func _update_enemies(delta: float) -> void:
 			if not _blocked(candidate):
 				enemy.pos = candidate
 		elif distance <= 32.0 and enemy_attack_cooldown <= 0.0 and dodge_timer <= 0.0:
+			if player_invulnerability > 0.0:
+				enemy_attack_cooldown = 0.45
+				continue
 			player_health = maxi(0, player_health - 6)
 			_save_game()
 			health_label.text = "VIDA  %d/100" % player_health
@@ -414,6 +436,44 @@ func _dodge() -> void:
 	dodge_cooldown = 1.15
 	player_facing = dodge_direction
 	_update_player_animation(true)
+
+func _use_class_skill() -> void:
+	if skill_cooldown > 0.0:
+		return
+	if player_class == "Paladín":
+		player_health = mini(100, player_health + 22)
+		player_invulnerability = 1.1
+		skill_effect_is_magic = false
+		dialogue_label.text = "¡Guardia radiante! Recuperas salud y resistes los golpes."
+		skill_cooldown = 12.0
+	else:
+		skill_effect_is_magic = true
+		skill_effect_position = player_pos
+		var hit_count := 0
+		for i in range(enemies.size()):
+			var enemy: Dictionary = enemies[i]
+			if not bool(enemy.alive) or player_pos.distance_to(enemy.pos) > 210.0:
+				continue
+			enemy.hp = int(enemy.hp) - 2
+			hit_count += 1
+			if int(enemy.hp) <= 0:
+				enemy.alive = false
+				player_xp += 15
+				while player_xp >= 30:
+					player_xp -= 30
+					player_level += 1
+					player_health = mini(100, player_health + 20)
+			if i < enemy_visuals.size():
+				enemy_visuals[i].call("set_health", maxi(0, int(enemy.hp)), 4)
+				enemy_visuals[i].visible = bool(enemy.alive)
+		_update_class_label()
+		dialogue_label.text = "¡Nova arcana! %d criatura(s) alcanzadas." % hit_count
+		skill_cooldown = 8.0
+		skill_effect_timer = 0.55
+	health_label.text = "VIDA  %d/100" % player_health
+	dialogue_timer = 4.0
+	_save_game()
+	queue_redraw()
 
 func _switch_class() -> void:
 	player_class = "Mago" if player_class == "Paladín" else "Paladín"
@@ -489,6 +549,18 @@ func _draw_enemies() -> void:
 		draw_line(p + Vector2(-8, 4), p + Vector2(8, 4), Color("#263d38"), 3)
 		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
 		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34.0 * float(enemy.hp) / 4.0, 5)), Color("#cf6658"))
+
+
+func _draw_skill_effect() -> void:
+	if skill_effect_timer <= 0.0:
+		return
+	var fade := clampf(skill_effect_timer / 0.55, 0.0, 1.0)
+	if skill_effect_is_magic:
+		var radius := 35.0 + (1.0 - fade) * 175.0
+		draw_circle(skill_effect_position, radius, Color(0.38, 0.68, 1.0, 0.12 * fade))
+		draw_arc(skill_effect_position, radius, 0.0, TAU, 48, Color(0.62, 0.84, 1.0, fade), 7.0)
+	else:
+		draw_arc(player_pos, 48.0 + (1.0 - fade) * 16.0, 0.0, TAU, 36, Color(1.0, 0.84, 0.43, fade), 5.0)
 
 func _draw_attack_effect() -> void:
 	if attack_effect_timer <= 0.0:
@@ -753,6 +825,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_attack()
 		elif event.keycode == KEY_SHIFT:
 			_dodge()
+		elif event.keycode == KEY_Q:
+			_use_class_skill()
 
 func draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
