@@ -56,8 +56,8 @@ jobs:
             echo "Godot runtime reported errors."
             exit 1
           fi
-          if ! grep -q "MESH_AUDIT missing=0" godot-runtime.log; then
-            echo "Mesh audit did not complete cleanly."
+          if ! grep -q "2D_SCENE_READY" godot-runtime.log; then
+            echo "2D main scene did not report a successful startup."
             exit 1
           fi
 
