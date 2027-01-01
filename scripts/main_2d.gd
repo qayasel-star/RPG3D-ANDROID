@@ -232,6 +232,14 @@ func _process(delta: float) -> void:
 		next_pos.y = clampf(next_pos.y, 36, WORLD_SIZE.y - 36)
 		if not _blocked(next_pos):
 			player_pos = next_pos
+		else:
+			# Permite deslizarse junto a paredes y esquinas en lugar de bloquear todo el movimiento.
+			var slide_x := Vector2(next_pos.x, player_pos.y)
+			var slide_y := Vector2(player_pos.x, next_pos.y)
+			if not _blocked(slide_x):
+				player_pos.x = slide_x.x
+			if not _blocked(slide_y):
+				player_pos.y = slide_y.y
 	else:
 		_update_player_animation(false)
 	camera_offset = player_pos - get_viewport_rect().size * 0.5
