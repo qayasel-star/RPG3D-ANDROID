@@ -28,6 +28,7 @@ var dialogue_text := "El Valle Esmeralda guarda secretos antiguos."
 var dialogue_name := "Maela"
 var dialogue_timer := 4.0
 var quest_progress := 0
+var visited_npcs: Dictionary = {}
 var world_time := 0.0
 var action_button: Button
 var dialogue_label: Label
@@ -502,6 +503,9 @@ func _load_game() -> void:
 	player_level = int(config.get_value("player", "level", player_level))
 	player_xp = int(config.get_value("player", "xp", player_xp))
 	quest_progress = int(config.get_value("quest", "progress", quest_progress))
+	var saved_visits: Variant = config.get_value("quest", "visited_npcs", {})
+	if saved_visits is Dictionary:
+		visited_npcs = saved_visits
 	inventory = config.get_value("inventory", "items", inventory)
 	collected = config.get_value("world", "collected", collected)
 	var saved_enemies: Variant = config.get_value("world", "enemies", null)
@@ -518,6 +522,10 @@ func _load_game() -> void:
 	player_class = "Mago" if player_class == "Mago" else "Paladín"
 	player_level = maxi(1, player_level)
 	player_xp = clampi(player_xp, 0, 29)
+	for npc in NPCS:
+		if not visited_npcs.has(str(npc.name)):
+			continue
+	quest_progress = visited_npcs.size()
 	quest_progress = clampi(quest_progress, 0, NPCS.size())
 
 func _save_game() -> void:
@@ -528,6 +536,7 @@ func _save_game() -> void:
 	config.set_value("player", "level", player_level)
 	config.set_value("player", "xp", player_xp)
 	config.set_value("quest", "progress", quest_progress)
+	config.set_value("quest", "visited_npcs", visited_npcs)
 	config.set_value("inventory", "items", inventory)
 	config.set_value("world", "collected", collected)
 	var enemy_states: Array[Dictionary] = []
@@ -600,10 +609,16 @@ func _interact() -> void:
 	if best_npc >= 0 and best_distance < 92:
 		var npc: Dictionary = NPCS[best_npc]
 		dialogue_name = npc.name
+		var first_visit := not visited_npcs.has(str(npc.name))
 		dialogue_text = _npc_line(npc.name)
+		if first_visit:
+			visited_npcs[str(npc.name)] = true
+			quest_progress = mini(visited_npcs.size(), NPCS.size())
+			dialogue_text += "\n\nHas conocido a un nuevo habitante."
+		else:
+			dialogue_text += "\n\nYa conoces a este habitante."
 		dialogue_label.text = "%s  ·  %s\n%s" % [npc.name, npc.role, dialogue_text]
 		dialogue_timer = 8.0
-		quest_progress = mini(quest_progress + 1, NPCS.size())
 		quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
 		_save_game()
 		return
