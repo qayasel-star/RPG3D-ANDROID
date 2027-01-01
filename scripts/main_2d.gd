@@ -41,6 +41,7 @@ var obstacles: Array[Rect2] = []
 func _ready() -> void:
 	_setup_obstacles()
 	_build_interface()
+	print("2D_SCENE_READY player_spawn=%s npc_count=%d resource_count=%d" % [player_pos, NPCS.size(), RESOURCES.size()])
 	queue_redraw()
 
 func _setup_obstacles() -> void:
