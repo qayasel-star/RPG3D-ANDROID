@@ -69,3 +69,45 @@ No se declarará terminado por tener documentación, escenas que cargan o una AP
 - Mantener las clases iniciales Paladín y Mago.
 - El APK instalado final debe permanecer por debajo de 1 GB, objetivo que se valida con mediciones reales.
 - AEVARYN y su universo deben ser originales; ninguna franquicia existente se copia.
+
+## Cadena narrativa propuesta para la implementación
+
+Los siguientes IDs quedan reservados para el prólogo y no deben reutilizarse:
+
+| ID | Misión | Emisor / inicio | Objetivo y conclusión |
+|---|---|---|---|
+| `B01_M01` | Una luz entre los árboles | Secuencia inicial junto al arco antiguo | Despertar, recuperar el control, hablar con Maela y aprender interacción. |
+| `B01_M02` | Voces de Greenhollow | Maela | Conocer a los ocho habitantes. La recompensa de 30 EXP ya tiene una primera implementación jugable. |
+| `B01_M03` | Lo que la laguna no refleja | Nima e Iria | Investigar luciérnagas, reunir muestras de hierba luminosa y setas azules, y examinar la orilla. |
+| `B01_M04` | Metal que recuerda | Eldo y Taren | Recuperar mineral de cobre y cristal verde; Taren marca el acceso a la estructura antigua. |
+| `B01_M05` | El sello bajo la piedra | Arco / cámara de ruinas | Activar un mecanismo con pistas descubiertas en el valle; abrir una ruta corta de exploración. |
+| `B01_M06` | El guardián del eco | Cámara interior | Leer avisos de ataque, esquivar y vencer al guardián menor. |
+| `B01_M07` | Seis señales, una ausencia | Primer fragmento / eco final | Resolver el misterio local, entregar la primera revelación y cerrar el prólogo. |
+
+### Reglas de implementación de la cadena
+
+- Una misión puede desbloquear la siguiente, pero el jugador conserva libertad para explorar Greenhollow y hablar con los NPC en cualquier orden cuando no exista una dependencia narrativa.
+- Cada objetivo debe tener un verbo claro, un contador o un punto de interacción y una actualización inmediata del diario.
+- Las misiones no se completan por visitar un NPC si falta una acción de mundo; hablar, recoger, examinar, activar y derrotar son objetivos distintos.
+- Los diálogos cambian con el estado de misión y no repiten la primera línea como si nada hubiera ocurrido.
+- Las recompensas se marcan como reclamadas en la misma operación persistente que concede los objetos/EXP.
+- Si el jugador cierra la aplicación durante una misión, al volver debe conservar la etapa, los objetos, las criaturas derrotadas y los mecanismos activados.
+- El guardián menor no debe ser una simple bolsa de vida: incluirá al menos dos patrones telegrafiados, una ventana segura de castigo y una fase de presión final.
+- El cierre del prólogo debe completar el conflicto de la cámara local, pero dejar una pista de las otras regiones y del misterio mayor sin revelar toda la mitología.
+
+### Contenido mínimo de la cámara de ruinas
+
+- Umbral exterior reconocible desde el valle y entrada bloqueada hasta cumplir requisitos narrativos.
+- Sala de acceso con inscripción breve y pista visual del mecanismo.
+- Cámara central con mecanismo de activación y respuesta visual/sonora.
+- Arena del guardián con espacio para movimiento, esquiva y lectura de ataques.
+- Altar del fragmento con escena de revelación y punto de guardado/retorno.
+- Salida y retorno claro a Greenhollow; no dejar al jugador atrapado tras completar el encuentro.
+
+### Recompensas de cierre previstas
+
+- EXP suficiente para reconocer el logro sin saltos excesivos de nivel.
+- Una reliquia de misión no descartable que represente el primer eco del Cristal.
+- Desbloqueo de una entrada de diario sobre los Seis Custodios.
+- Cambio ambiental visible en la laguna y una reacción distinta de Maela, Taren, Iria y Nima.
+- Una señal de ruta futura que anuncie el Bloque 02 sin desbloquear todavía regiones incompletas.
