@@ -46,6 +46,9 @@ var attack_effect_direction := Vector2.DOWN
 var attack_effect_is_magic := false
 var attack_effect_target := Vector2.ZERO
 var enemy_attack_cooldown := 0.0
+var dodge_timer := 0.0
+var dodge_cooldown := 0.0
+var dodge_direction := Vector2.DOWN
 var player_class := "Paladín"
 var player_level := 1
 var player_xp := 0
@@ -171,6 +174,16 @@ func _build_interface() -> void:
 	attack_button.pressed.connect(_attack)
 	hud.add_child(attack_button)
 
+	var dodge_button := Button.new()
+	dodge_button.text = "ESQUIVAR"
+	dodge_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	dodge_button.position = Vector2(-190, -320)
+	dodge_button.size = Vector2(164, 54)
+	dodge_button.add_theme_font_size_override("font_size", 15)
+	dodge_button.add_theme_stylebox_override("normal", _button_style(Color("#456b83")))
+	dodge_button.pressed.connect(_dodge)
+	hud.add_child(dodge_button)
+
 	var journal := Button.new()
 	journal.text = "DIARIO"
 	journal.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -225,16 +238,21 @@ func _process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	attack_effect_timer = maxf(0.0, attack_effect_timer - delta)
 	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
+	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
 	_update_enemies(delta)
 	_sync_actor_visuals()
 	var input_dir := joystick_vector
 	input_dir.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	input_dir.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
 	input_dir = input_dir.limit_length(1.0)
-	if input_dir.length_squared() > 0.01:
-		player_facing = input_dir.normalized()
+	var move_dir := input_dir.normalized()
+	if dodge_timer > 0.0:
+		move_dir = dodge_direction
+	if move_dir.length_squared() > 0.01:
+		player_facing = move_dir
 		_update_player_animation(true)
-		var next_pos := player_pos + input_dir.normalized() * PLAYER_SPEED * delta
+		var move_speed := 760.0 if dodge_timer > 0.0 else PLAYER_SPEED
+		var next_pos := player_pos + move_dir * move_speed * delta
 		next_pos.x = clampf(next_pos.x, 36, WORLD_SIZE.x - 36)
 		next_pos.y = clampf(next_pos.y, 36, WORLD_SIZE.y - 36)
 		if not _blocked(next_pos):
@@ -262,6 +280,7 @@ func _process(delta: float) -> void:
 		actor_layer.position = -camera_offset
 	if is_instance_valid(player_sprite):
 		player_sprite.position = player_pos + Vector2(0, 16)
+	dodge_timer = maxf(0.0, dodge_timer - delta)
 	queue_redraw()
 	if dialogue_timer > 0:
 		dialogue_timer -= delta
@@ -371,7 +390,7 @@ func _update_enemies(delta: float) -> void:
 			var candidate: Vector2 = enemy.pos + to_player.normalized() * 74.0 * delta
 			if not _blocked(candidate):
 				enemy.pos = candidate
-		elif distance <= 32.0 and enemy_attack_cooldown <= 0.0:
+		elif distance <= 32.0 and enemy_attack_cooldown <= 0.0 and dodge_timer <= 0.0:
 			player_health = maxi(0, player_health - 6)
 			_save_game()
 			health_label.text = "VIDA  %d/100" % player_health
@@ -383,6 +402,17 @@ func _update_enemies(delta: float) -> void:
 				health_label.text = "VIDA  100/100"
 				dialogue_label.text = "Regresaste a Greenhollow y recuperaste fuerzas."
 				dialogue_timer = 4.0
+
+
+func _dodge() -> void:
+	if dodge_cooldown > 0.0:
+		return
+	var requested_direction := joystick_vector.limit_length(1.0)
+	dodge_direction = requested_direction.normalized() if requested_direction.length_squared() > 0.01 else player_facing.normalized()
+	dodge_timer = 0.18
+	dodge_cooldown = 1.15
+	player_facing = dodge_direction
+	_update_player_animation(true)
 
 func _switch_class() -> void:
 	player_class = "Mago" if player_class == "Paladín" else "Paladín"
@@ -720,6 +750,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_interact()
 		elif event.keycode == KEY_SPACE:
 			_attack()
+		elif event.keycode == KEY_SHIFT:
+			_dodge()
 
 func draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
