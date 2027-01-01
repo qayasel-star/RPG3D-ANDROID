@@ -51,6 +51,7 @@ var enemies: Array[Dictionary] = [
 ]
 var obstacles: Array[Rect2] = []
 var player_sprite: AnimatedSprite2D
+var save_timer := 0.0
 const SAVE_PATH := "user://aevarin_save.cfg"
 
 func _ready() -> void:
@@ -60,6 +61,11 @@ func _ready() -> void:
 	_build_interface()
 	_update_class_label()
 	health_label.text = "VIDA  %d/100" % player_health
+	quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
+	var saved_item_total := 0
+	for saved_count in inventory.values():
+		saved_item_total += int(saved_count)
+	inventory_label.text = "MOCHILA  %d objetos" % saved_item_total
 	print("2D_SCENE_READY player_spawn=%s npc_count=%d resource_count=%d" % [player_pos, NPCS.size(), RESOURCES.size()])
 	queue_redraw()
 
@@ -201,6 +207,10 @@ func _on_joystick_changed(value: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	world_time += delta
+	save_timer += delta
+	if save_timer >= 10.0:
+		_save_game()
+		save_timer = 0.0
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
 	_update_enemies(delta)
@@ -335,6 +345,7 @@ func _update_enemies(delta: float) -> void:
 				enemy.pos = candidate
 		elif distance <= 32.0 and enemy_attack_cooldown <= 0.0:
 			player_health = maxi(0, player_health - 6)
+			_save_game()
 			health_label.text = "VIDA  %d/100" % player_health
 			enemy_attack_cooldown = 0.9
 			if player_health == 0:
