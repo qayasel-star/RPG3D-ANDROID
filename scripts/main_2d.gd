@@ -280,6 +280,7 @@ func _process(delta: float) -> void:
 		actor_layer.position = -camera_offset
 	if is_instance_valid(player_sprite):
 		player_sprite.position = player_pos + Vector2(0, 16)
+		player_sprite.modulate = Color(0.62, 0.88, 1.0, 0.88) if dodge_timer > 0.0 else Color.WHITE
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	queue_redraw()
 	if dialogue_timer > 0:
