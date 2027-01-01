@@ -522,11 +522,16 @@ func _load_game() -> void:
 	player_class = "Mago" if player_class == "Mago" else "Paladín"
 	player_level = maxi(1, player_level)
 	player_xp = clampi(player_xp, 0, 29)
+	var valid_visits: Dictionary = {}
 	for npc in NPCS:
-		if not visited_npcs.has(str(npc.name)):
-			continue
-	quest_progress = visited_npcs.size()
-	quest_progress = clampi(quest_progress, 0, NPCS.size())
+		var npc_key := str(npc.name)
+		if visited_npcs.has(npc_key) and bool(visited_npcs[npc_key]):
+			valid_visits[npc_key] = true
+	visited_npcs = valid_visits
+	if visited_npcs.is_empty() and quest_progress > 0:
+		for i in range(mini(quest_progress, NPCS.size())):
+			visited_npcs[str(NPCS[i].name)] = true
+	quest_progress = clampi(visited_npcs.size(), 0, NPCS.size())
 
 func _save_game() -> void:
 	var config := ConfigFile.new()
