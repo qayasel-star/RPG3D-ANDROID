@@ -36,6 +36,14 @@ var inventory_label: Label
 var joystick: TopDownJoystick
 var interact_button: Button
 var nearby_label: Label
+var health_label: Label
+var player_health := 100
+var attack_cooldown := 0.0
+var enemies: Array[Dictionary] = [
+	{"name":"Limo errante","pos":Vector2(720, 760),"hp":3,"alive":true},
+	{"name":"Limo errante","pos":Vector2(1740, 720),"hp":3,"alive":true},
+	{"name":"Limo sombrío","pos":Vector2(570, 1260),"hp":4,"alive":true}
+]
 var obstacles: Array[Rect2] = []
 
 func _ready() -> void:
@@ -77,6 +85,12 @@ func _build_interface() -> void:
 	hud.add_child(quest_label)
 
 	inventory_label = Label.new()
+	health_label = Label.new()
+	health_label.text = "VIDA  100/100"
+	health_label.position = Vector2(26, 108)
+	health_label.add_theme_font_size_override("font_size", 14)
+	health_label.add_theme_color_override("font_color", Color("#f2b3a1"))
+	hud.add_child(health_label)
 	inventory_label.text = "MOCHILA  0 objetos"
 	inventory_label.position = Vector2(26, 82)
 	inventory_label.add_theme_font_size_override("font_size", 14)
@@ -104,6 +118,15 @@ func _build_interface() -> void:
 	interact_button.add_theme_stylebox_override("pressed", _button_style(Color("#2d503f")))
 	interact_button.pressed.connect(_interact)
 	hud.add_child(interact_button)
+	var attack_button := Button.new()
+	attack_button.text = "ATACAR"
+	attack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	attack_button.position = Vector2(-190, -250)
+	attack_button.size = Vector2(164, 58)
+	attack_button.add_theme_font_size_override("font_size", 16)
+	attack_button.add_theme_stylebox_override("normal", _button_style(Color("#914b43")))
+	attack_button.pressed.connect(_attack)
+	hud.add_child(attack_button)
 
 	var journal := Button.new()
 	journal.text = "DIARIO"
@@ -152,6 +175,8 @@ func _on_joystick_changed(value: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	world_time += delta
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	_update_enemies(delta)
 	var input_dir := joystick_vector
 	input_dir.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	input_dir.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
@@ -187,6 +212,7 @@ func _draw() -> void:
 	_draw_village()
 	_draw_forest()
 	_draw_resources()
+	_draw_enemies()
 	_draw_characters()
 	_draw_player()
 
@@ -266,6 +292,66 @@ func _draw_resources() -> void:
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-12, 8), p + Vector2(-7, -10), p + Vector2(0, -19), p + Vector2(10, -7), p + Vector2(12, 8)]), item.color)
 		draw_line(p + Vector2(0, -14), p + Vector2(0, 4), Color(1,1,1,0.5), 2)
 
+func _update_enemies(delta: float) -> void:
+	for enemy in enemies:
+		if not enemy.alive:
+			continue
+		var to_player: Vector2 = player_pos - enemy.pos
+		var distance := to_player.length()
+		if distance < 340.0 and distance > 32.0:
+			var candidate: Vector2 = enemy.pos + to_player.normalized() * 74.0 * delta
+			if not _blocked(candidate):
+				enemy.pos = candidate
+		elif distance <= 32.0 and attack_cooldown <= 0.0:
+			player_health = maxi(0, player_health - 6)
+			health_label.text = "VIDA  %d/100" % player_health
+			attack_cooldown = 0.8
+			if player_health == 0:
+				player_health = 100
+				player_pos = Vector2(1080, 1030)
+				health_label.text = "VIDA  100/100"
+				dialogue_label.text = "Regresaste a Greenhollow y recuperaste fuerzas."
+				dialogue_timer = 4.0
+
+func _attack() -> void:
+	if attack_cooldown > 0.0:
+		return
+	attack_cooldown = 0.38
+	var chosen := -1
+	var nearest := 88.0
+	for i in range(enemies.size()):
+		var enemy: Dictionary = enemies[i]
+		if enemy.alive:
+			var distance: float = player_pos.distance_to(enemy.pos)
+			if distance < nearest:
+				nearest = distance
+				chosen = i
+	if chosen == -1:
+		dialogue_label.text = "No hay criaturas al alcance. Busca los limos del bosque."
+	else:
+		var target: Dictionary = enemies[chosen]
+		target.hp = int(target.hp) - 1
+		if int(target.hp) <= 0:
+			target.alive = false
+			dialogue_label.text = "¡Criatura derrotada! El sendero está más seguro."
+		else:
+			dialogue_label.text = "Golpe acertado. Resistencia restante: %d." % int(target.hp)
+	dialogue_timer = 3.0
+	queue_redraw()
+
+func _draw_enemies() -> void:
+	for enemy in enemies:
+		if not enemy.alive:
+			continue
+		var p: Vector2 = enemy.pos
+		var wobble := sin(world_time * 5.0 + p.x) * 2.0
+		draw_ellipse(p + Vector2(0, 9), Vector2(20, 9), Color(0.08, 0.12, 0.08, 0.35))
+		draw_circle(p + Vector2(0, wobble), 17, Color("#426b63") if enemy.name == "Limo errante" else Color("#51435f"))
+		draw_circle(p + Vector2(-6, -5 + wobble), 4, Color("#d8f0c8"))
+		draw_circle(p + Vector2(6, -5 + wobble), 4, Color("#d8f0c8"))
+		draw_line(p + Vector2(-8, 4), p + Vector2(8, 4), Color("#263d38"), 3)
+		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
+		draw_rect(Rect2(p + Vector2(-17, -28), Vector2(34.0 * float(enemy.hp) / 4.0, 5)), Color("#cf6658"))
 func _draw_characters() -> void:
 	for i in range(NPCS.size()):
 		var npc: Dictionary = NPCS[i]
@@ -353,8 +439,11 @@ func _show_journal() -> void:
 	dialogue_timer = 6.0
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_E or event.keycode == KEY_ENTER or event.keycode == KEY_SPACE):
-		_interact()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_E or event.keycode == KEY_ENTER:
+			_interact()
+		elif event.keycode == KEY_SPACE:
+			_attack()
 
 func draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
