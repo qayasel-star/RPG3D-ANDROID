@@ -57,13 +57,18 @@ var enemies: Array[Dictionary] = [
 ]
 var obstacles: Array[Rect2] = []
 var player_sprite: AnimatedSprite2D
+var actor_layer: Node2D
+var npc_visuals: Array[Node2D] = []
+var enemy_visuals: Array[Node2D] = []
 var save_timer := 0.0
 const SAVE_PATH := "user://aevarin_save.cfg"
 
 func _ready() -> void:
 	_setup_obstacles()
 	_load_game()
+	_setup_actor_layer()
 	_setup_player_sprite()
+	_setup_actor_visuals()
 	_build_interface()
 	_update_class_label()
 	health_label.text = "VIDA  %d/100" % player_health
@@ -221,6 +226,7 @@ func _process(delta: float) -> void:
 	attack_effect_timer = maxf(0.0, attack_effect_timer - delta)
 	enemy_attack_cooldown = maxf(0.0, enemy_attack_cooldown - delta)
 	_update_enemies(delta)
+	_sync_actor_visuals()
 	var input_dir := joystick_vector
 	input_dir.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	input_dir.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
@@ -252,8 +258,10 @@ func _process(delta: float) -> void:
 	)
 	camera_offset.x = clampf(camera_offset.x, 0.0, camera_max.x)
 	camera_offset.y = clampf(camera_offset.y, 0.0, camera_max.y)
+	if is_instance_valid(actor_layer):
+		actor_layer.position = -camera_offset
 	if is_instance_valid(player_sprite):
-		player_sprite.position = player_pos - camera_offset + Vector2(0, -12)
+		player_sprite.position = player_pos + Vector2(0, -12)
 	queue_redraw()
 	if dialogue_timer > 0:
 		dialogue_timer -= delta
@@ -275,8 +283,6 @@ func _draw() -> void:
 	_draw_village()
 	_draw_forest()
 	_draw_resources()
-	_draw_enemies()
-	_draw_characters()
 	_draw_attack_effect()
 
 func _draw_grass() -> void:
@@ -562,6 +568,45 @@ func _save_game() -> void:
 	if error != OK:
 		push_warning("No se pudo guardar la partida: %s" % error_string(error))
 
+func _setup_actor_layer() -> void:
+	# Todos los actores comparten una capa Y-sort: el pie/base determina la oclusión.
+	actor_layer = Node2D.new()
+	actor_layer.name = "YSortedActors"
+	actor_layer.y_sort_enabled = true
+	actor_layer.z_index = 1
+	add_child(actor_layer)
+
+func _setup_actor_visuals() -> void:
+	var visual_script := load("res://scripts/actor_visual_2d.gd") as Script
+	if visual_script == null:
+		push_error("No se pudo cargar actor_visual_2d.gd")
+		return
+	for npc in NPCS:
+		var visual := Node2D.new()
+		visual.set_script(visual_script)
+		visual.call("configure_npc", str(npc.name), str(npc.role), npc.color)
+		visual.position = npc.pos
+		visual.name = "NPC_" + str(npc.name)
+		actor_layer.add_child(visual)
+		npc_visuals.append(visual)
+	for index in range(enemies.size()):
+		var enemy: Dictionary = enemies[index]
+		var visual := Node2D.new()
+		visual.set_script(visual_script)
+		visual.call("configure_enemy", str(enemy.name), int(enemy.hp), 4)
+		visual.position = enemy.pos
+		visual.name = "Enemy_%02d" % index
+		actor_layer.add_child(visual)
+		enemy_visuals.append(visual)
+
+func _sync_actor_visuals() -> void:
+	for index in range(mini(enemy_visuals.size(), enemies.size())):
+		var enemy: Dictionary = enemies[index]
+		var visual := enemy_visuals[index]
+		visual.position = enemy.pos
+		visual.visible = bool(enemy.alive)
+		visual.call("set_health", int(enemy.hp), 4)
+
 func _setup_player_sprite() -> void:
 	var texture := load("res://assets/sprites/player_adventurer_atlas.png") as Texture2D
 	if texture == null:
@@ -590,9 +635,9 @@ func _setup_player_sprite() -> void:
 	player_sprite.name = "PlayerAnimatedSprite"
 	player_sprite.sprite_frames = frames
 	player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	player_sprite.z_index = 20
-	add_child(player_sprite)
-	player_sprite.position = player_pos
+	player_sprite.z_index = 0
+	actor_layer.add_child(player_sprite)
+	player_sprite.position = player_pos + Vector2(0, -12)
 	_update_player_animation(false)
 
 func _update_player_animation(moving: bool) -> void:
