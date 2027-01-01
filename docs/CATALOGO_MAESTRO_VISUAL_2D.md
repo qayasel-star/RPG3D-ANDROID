@@ -450,3 +450,15 @@ Revisar inventario, legibilidad, oclusión, animación, interfaz, controles, acc
 El apartado visual solo se declara terminado cuando todos los recursos del alcance estén inventariados y aprobados; el recorrido principal no dependa de primitivas provisionales para protagonistas, NPC, criaturas o edificios; los actores tengan animaciones suficientes; los escenarios tengan composición y oclusión correctas; la UI sea legible y usable en Android; los efectos informen sin saturar; las cinco regiones tengan identidades diferenciadas; y las pruebas visuales y de rendimiento estén documentadas.
 
 Este catálogo es la especificación maestra de producción. Su publicación no significa que todo lo descrito esté dibujado, animado o integrado. VISUAL_COMPLETION.md debe actualizarse a medida que se produzcan y validen recursos reales.
+
+
+## 23. Biblias individuales de producción
+
+Este catálogo se desarrolla en documentos especializados que detallan cada recurso individual:
+
+- [Biblia visual del protagonista y clases jugables](BIBLIA_PROTAGONISTA_CLASES.md): Paladín, Mago, vestuario, armas, atlas y animaciones.
+- [Biblia individual de personajes y NPC](BIBLIA_NPC_PERSONAJES.md): los ocho habitantes identificados de Greenhollow, sus rasgos, ropa, accesorios, retratos, gestos y rutinas previstas; arquitectura ampliable a 100–150 NPC.
+- [Biblia individual de bestias y fauna](BIBLIA_BESTIAS_FAUNA.md): fichas anatómicas, siluetas, materiales, hábitats, conducta, ataques, animaciones y variantes de las criaturas registradas.
+- [Biblia de escenarios, biomas y asentamientos](BIBLIA_ESCENARIOS_BIOMAS.md): Valle Esmeralda, cinco subzonas, Greenhollow, ruinas y asentamientos del atlas.
+
+Los documentos especializados heredan las reglas de originalidad, modularidad, optimización Android y aceptación visual de este catálogo. Sus diseños no se consideran arte integrado hasta que existan archivos de recurso y superen validación dentro de Godot.
