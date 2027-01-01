@@ -82,6 +82,8 @@ func _draw_enemy() -> void:
 		draw_arc(Vector2.ZERO, 25.0, 0.0, TAU, 32, Color("#f2b45d"), 4.0)
 	elif combat_state == "recover":
 		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 32, Color(0.7, 0.8, 0.7, 0.45), 2.0)
+	elif combat_state == "hit":
+		draw_arc(Vector2.ZERO, 25.0, 0.0, TAU, 32, Color("#f5e8bd"), 3.0)
 	draw_rect(Rect2(Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
 	draw_rect(Rect2(Vector2(-17, -28), Vector2(34.0 * float(health) / float(max_health), 5)), Color("#cf6658"))
 	draw_set_transform(Vector2.ZERO)
