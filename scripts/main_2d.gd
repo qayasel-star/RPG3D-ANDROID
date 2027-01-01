@@ -859,6 +859,11 @@ func _setup_actor_visuals() -> void:
 		enemy_visuals.append(visual)
 
 func _sync_actor_visuals() -> void:
+	for index in range(mini(npc_visuals.size(), NPCS.size())):
+		var npc_visual := npc_visuals[index]
+		var npc_data: Dictionary = NPCS[index]
+		npc_visual.call("set_quest_available", not visited_npcs.has(str(npc_data.name)))
+		npc_visual.call("set_interaction_nearby", player_pos.distance_to(npc_data.pos) < 105.0)
 	for index in range(mini(enemy_visuals.size(), enemies.size())):
 		var enemy: Dictionary = enemies[index]
 		var visual := enemy_visuals[index]
