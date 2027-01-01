@@ -33,7 +33,7 @@ var action_button: Button
 var dialogue_label: Label
 var quest_label: Label
 var inventory_label: Label
-var joystick: Control
+var joystick: TopDownJoystick
 var interact_button: Button
 var nearby_label: Label
 var obstacles: Array[Rect2] = []
@@ -82,10 +82,9 @@ func _build_interface() -> void:
 	inventory_label.add_theme_color_override("font_color", Color("#f5dfae"))
 	hud.add_child(inventory_label)
 
-	var joystick_panel := Control.new()
+	var joystick_panel := TopDownJoystick.new()
 	joystick_panel.position = Vector2(26, -190)
 	joystick_panel.size = Vector2(164, 164)
-	joystick_panel.set_script(load("res://scripts/joystick_2d.gd"))
 	joystick_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	joystick_panel.custom_minimum_size = Vector2(164, 164)
 	joystick_panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -353,7 +352,7 @@ func _show_journal() -> void:
 	dialogue_timer = 6.0
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_E or event.keycode == KEY_ENTER or event.keycode == KEY_SPACE):
 		_interact()
 
 func draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
