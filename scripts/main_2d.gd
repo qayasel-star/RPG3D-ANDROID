@@ -262,7 +262,6 @@ func _process(delta: float) -> void:
 		actor_layer.position = -camera_offset
 	if is_instance_valid(player_sprite):
 		player_sprite.position = player_pos + Vector2(0, 16)
-	player_sprite.offset = Vector2(0, -16)
 	queue_redraw()
 	if dialogue_timer > 0:
 		dialogue_timer -= delta
@@ -639,6 +638,7 @@ func _setup_player_sprite() -> void:
 	player_sprite.z_index = 0
 	actor_layer.add_child(player_sprite)
 	player_sprite.position = player_pos + Vector2(0, 16)
+	player_sprite.offset = Vector2(0, -16)
 	_update_player_animation(false)
 
 func _update_player_animation(moving: bool) -> void:
