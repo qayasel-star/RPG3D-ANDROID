@@ -546,7 +546,11 @@ func _update_enemies(delta: float) -> void:
 func _dodge() -> void:
 	if dodge_cooldown > 0.0:
 		return
-	var requested_direction := joystick_vector.limit_length(1.0)
+	# El botón táctil y la tecla Shift respetan también la dirección WASD/flechas.
+	var requested_direction := joystick_vector
+	requested_direction.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	requested_direction.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+	requested_direction = requested_direction.limit_length(1.0)
 	dodge_direction = requested_direction.normalized() if requested_direction.length_squared() > 0.01 else player_facing.normalized()
 	dodge_timer = 0.18
 	dodge_cooldown = 1.15
