@@ -1,68 +1,55 @@
-# Cierre de fase visual y control de calidad — RPG3D-ANDROID
+# Auditoría visual del Bloque 01 — AEVARYN
 
-## Objetivo
+## Alcance real de la escena 2D
 
-Cerrar la primera zona visual del Valle Esmeralda antes de iniciar la validación de ejecución. Este documento distingue entre contenido presente en el repositorio, sistemas que solo tienen presentación visual y comprobaciones que aún requieren Godot.
+La escena principal activa es `scenes/main_2d.tscn`, controlada por `scripts/main_2d.gd`. La presentación actual es un prototipo cenital 2D dibujado principalmente mediante `_draw()` y nodos visuales ligeros. Este documento describe lo que existe en esta rama; no declara el arte como final.
 
-## Inventario visual presente en la escena
+## Entorno y composición
 
-### Entorno
-- Terreno ondulado procedural de 48 × 48 unidades y colisión.
-- Camino de tierra, laguna con material animado, rocas, arco/ruinas y zonas ambientales diferenciadas.
-- Bosque, árboles con variaciones, arbustos, hierbas, helechos, flores, hongos, juncos y troncos.
-- Cielo procedural, iluminación cálida, niebla, nubes móviles, luciérnagas, mariposas, polen y hojas.
-- Shaders de terreno, agua y vegetación.
+- Mundo de prueba de 2200 × 1500 unidades, con terreno verde, variación de hierba y detalles de suelo deterministas.
+- Laguna ovalada con varias capas de agua, reflejos sencillos y juncos de ribera.
+- Camino de tierra que conecta la zona de la laguna con Greenhollow y el borde del valle.
+- Bosque perimetral con árboles de varias escalas, sombras y sotobosque de rocas/arbustos.
+- Aldea con cuatro volúmenes de vivienda, pozo, puesto, huerto, leña, faroles, flores y señal de entrada.
+- Depósitos de hierbas, cristales, setas y mineral, con siluetas y colores diferenciados.
 
-### Laguna y fauna
-- Peces ornamentales, tortugas, libélulas, patinadores de agua, ranas, renacuajos y nenúfares.
-- Animaciones ambientales procedurales de nado, aleteo, desplazamiento, balanceo y flotación.
+**Limitación:** gran parte del escenario sigue construido con primitivas 2D. No equivale todavía a un tileset ilustrado, fondos pintados, props con textura ni capas de oclusión artísticas finales. Los árboles y edificios requieren sprites propios y revisión de profundidad.
 
-### Criaturas
-- Seis prototipos fantásticos iniciales.
-- Cuatro criaturas pequeñas adicionales y tres criaturas medianas.
-- Las criaturas enumeradas son prototipos visuales; no deben considerarse enemigos jugables ni IA terminada.
+## Personajes y criaturas
 
-### Aldea y personajes
-- Greenhollow: tres casas, pozo, tablón, mercado, huerto, bancos, barriles y faroles.
-- Ocho NPC con nombre, rol, ID y accesorios visuales diferenciados.
-- Microanimaciones de reposo. No hay todavía rutinas, navegación ni diálogos funcionales.
+- Protagonista: atlas 2D de 32 × 32 por celda con cuatro direcciones y ciclos de caminar/reposo configurados.
+- Ocho NPC con nombres, roles, colores, ropa por capas y pequeños accesorios asociados a su oficio.
+- Dos variantes hostiles presentes: Limo errante y Limo sombrío. Sus siluetas, rasgos, brillos, barras de vida y estados de anticipación/impacto difieren.
+- El render de NPC y enemigos está separado en `scripts/actor_visual_2d.gd` y se ordena con una capa Y-sort.
 
-### Protagonista e interfaz
-- Protagonista procedural con cámara de tercera persona y animación corporal.
-- Controles táctiles y soporte de teclado.
-- Pantalla de selección Paladín/Mago, HUD, barras, accesos visuales, diario e inventario.
-- El diario, el inventario y los espacios de habilidades son actualmente presentación/prototipo; no equivalen a sistemas de juego completos.
+**Limitación:** los NPC y limos aún son dibujos procedurales, no spritesheets ilustrados de alta calidad. No hay conjuntos completos de animación de ataque, daño, derrota o interacción para todos los actores. Las cinco criaturas ambientales y familias del bestiario no deben considerarse implementadas en esta escena por estar documentadas.
 
-## Criterios para declarar cerrada la fase visual
+## Efectos y presentación
 
-La fase visual no se declara terminada únicamente por tener modelos y código guardados. Antes de pasar a la validación se debe revisar:
+- Efectos de ataque físico y magia, Nova arcana, Guardia radiante y esquiva.
+- Señales visuales de windup, recuperación e impacto para enemigos.
+- HUD, diálogo, botones táctiles, joystick, diario y mochila de prototipo.
 
-1. Que el proyecto abra en Godot 4 sin errores de parseo ni recursos ausentes.
-2. Que la escena principal cargue y todos los nodos se creen sin errores en tiempo de ejecución.
-3. Que el personaje, cámara, controles táctiles y selección de clase funcionen en la escena.
-4. Que los paneles de HUD, diario e inventario se vean correctamente en proporciones móviles y no tapen controles.
-5. Que terreno, agua, vegetación, fauna, NPC y criaturas se rendericen sin intersecciones graves, elementos flotantes ni posiciones fuera de zona.
-6. Que las animaciones ambientales no produzcan saltos, rotaciones erráticas ni desplazamientos fuera de sus hábitats.
-7. Que el rendimiento sea aceptable en un dispositivo Android de gama de entrada y que no se creen demasiados nodos o materiales innecesarios.
-8. Que se comprueben orientación, escala de interfaz, legibilidad y zonas seguras de pantalla en Android.
+**Limitación:** los efectos son geométricos y ligeros. La interfaz necesita una pasada de diseño visual consistente, escalado y pruebas en varias resoluciones móviles.
 
-## Primera interacción jugable incorporada
+## Criterios pendientes para cerrar el arte del Bloque 01
 
-- Botón contextual táctil y tecla E para interactuar.
-- Detección de proximidad con los ocho NPC y diálogos breves rotativos por personaje.
-- Recolección de ocho depósitos de recursos; cada depósito se recoge una vez por sesión y sus cantidades se mantienen en memoria durante esa ejecución.
-- La mochila visual todavía no refleja esas cantidades y no existe guardado persistente.
-- La validación de GitHub Actions para esta incorporación terminó correctamente.
+1. Sustituir el terreno, árboles, edificios, props y recursos geométricos por tiles y sprites ilustrados coherentes.
+2. Crear spritesheets originales del protagonista: reposo, caminar, correr/esquivar, ataques, daño y derrota en cuatro direcciones.
+3. Crear hojas de sprites individuales para cada NPC importante, con ropa, rostro, accesorios y animaciones propias.
+4. Crear arte final de criaturas con siluetas legibles, animaciones de reposo, desplazamiento, ataque, impacto y derrota.
+5. Añadir capas de primer plano/oclusiones para árboles, tejados y objetos altos, además de comprobar la ordenación Y en movimiento.
+6. Rediseñar la interfaz con paneles, iconos, tipografía y barras consistentes, conservando áreas táctiles cómodas.
+7. Revisar legibilidad a escala real en móvil, animación, contraste, composición, rendimiento y memoria.
+8. Realizar una revisión visual manual dentro de Godot y una prueba en dispositivo Android.
 
-## Estado de validación
+## Validación técnica conocida
 
-- Código y recursos: presentes en la rama principal según el estado actual del repositorio.
-- Ejecución headless y smoke test de escena en GitHub Actions: superados para la última incorporación.
-- Ejecución interactiva en el editor Godot: pendiente de revisión manual.
-- Prueba en dispositivo Android: pendiente.
-- APK: no generado.
-- No se debe afirmar que el proyecto está probado hasta completar estas comprobaciones.
+- La automatización de Godot 4.3 importa los recursos y ejecuta un smoke test de la escena principal.
+- Ese smoke test verifica carga básica; no certifica la calidad artística ni sustituye la revisión visual interactiva.
+- La prueba manual en teléfono y la auditoría de rendimiento siguen pendientes.
+- No se ha generado APK en esta fase. La exportación Android permanece aplazada hasta cerrar la calidad visual y la jugabilidad.
 
-## Siguiente bloque técnico
+## Regla de aceptación
 
-Una vez revisado el inventario visual, preparar una validación automatizada de Godot separada del flujo de exportación Android. La validación debe importar el proyecto, ejecutar una comprobación headless y guardar logs/artifacts de diagnóstico. El flujo de APK debe permanecer manual y desactivado hasta que la fase visual esté cerrada y exista autorización expresa para compilar.
+Ningún recurso se marcará como arte final solo por dibujarse o cargar correctamente. La aceptación requiere inspección a tamaño de pantalla, coherencia con la dirección de arte de AEVARYN, animación legible, buena oclusión y rendimiento estable.
