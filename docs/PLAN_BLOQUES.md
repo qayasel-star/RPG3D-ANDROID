@@ -6,6 +6,23 @@ El juego se construirá en bloques de contenido jugables. Cada bloque tendrá un
 
 Los bloques podrán ampliarse durante el desarrollo, pero no se empezará a producir en masa el siguiente bloque mientras el actual tenga defectos críticos en sus fundamentos. Los sistemas compartidos se diseñarán para reutilizarse sin repetir contenido ni acoplar regiones entre sí.
 
+## Estructura del mundo: cinco regiones
+
+El mundo principal estará formado por **exactamente cinco regiones principales**. Cada región contendrá varias ciudades, pueblos y zonas de exploración; no serán cinco mapas aislados ni cinco aldeas repetidas. La distribución concreta, nombres definitivos, culturas y conexiones se diseñarán durante los bloques narrativos y de mundo, sin improvisar ahora detalles que todavía no estén aprobados.
+
+Cada región deberá tener:
+- Una identidad geográfica y visual reconocible, con biomas, arquitectura, iluminación y clima propios.
+- Una ciudad o núcleo urbano principal y varios pueblos, asentamientos o enclaves secundarios, según su escala.
+- Zonas exteriores conectadas: caminos, naturaleza, ruinas, cuevas, mazmorras y lugares secretos.
+- Criaturas, fauna, recursos y peligros característicos, con variantes justificadas por el ecosistema.
+- NPC, culturas, economía, conflictos, historias y misiones propias.
+- Rutas y conexiones lógicas con las demás regiones, desbloqueadas según la progresión narrativa.
+- Contenido opcional que premie la exploración y permita descubrir historias fuera de la misión principal.
+
+El diseño debe permitir viajar entre asentamientos y zonas de una misma región, y entre regiones cuando la historia y los sistemas de viaje lo permitan. Se mantendrán continuidad geográfica, escala comprensible y tiempos de desplazamiento razonables para el jugador.
+
+**El Bloque 01 es solo el prólogo y la primera zona jugable del mundo; no representa la totalidad de las cinco regiones.** La arquitectura técnica debe admitir que las cinco regiones se incorporen gradualmente por bloques, con escenas y recursos modulares y sin duplicar sistemas compartidos.
+
 ## Mapa de bloques previsto
 
 | Bloque | Contenido | Resultado esperado |
