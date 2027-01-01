@@ -10,6 +10,13 @@ var body_color := Color.WHITE
 var health := 4
 var max_health := 4
 var bob_phase := 0.0
+var combat_state := "idle"
+
+func set_state(value: String) -> void:
+	if combat_state == value:
+		return
+	combat_state = value
+	queue_redraw()
 
 func configure_npc(display_name: String, role: String, tint: Color) -> void:
 	actor_kind = ActorKind.NPC
@@ -61,6 +68,10 @@ func _draw_enemy() -> void:
 	draw_circle(Vector2(-6, -5 + wobble), 4, Color("#d8f0c8"))
 	draw_circle(Vector2(6, -5 + wobble), 4, Color("#d8f0c8"))
 	draw_line(Vector2(-8, 4), Vector2(8, 4), Color("#263d38"), 3)
+	if combat_state == "windup":
+		draw_arc(Vector2.ZERO, 25.0, 0.0, TAU, 32, Color("#f2b45d"), 4.0)
+	elif combat_state == "recover":
+		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU, 32, Color(0.7, 0.8, 0.7, 0.45), 2.0)
 	draw_rect(Rect2(Vector2(-17, -28), Vector2(34, 5)), Color("#342d2b"))
 	draw_rect(Rect2(Vector2(-17, -28), Vector2(34.0 * float(health) / float(max_health), 5)), Color("#cf6658"))
 	draw_set_transform(Vector2.ZERO)
