@@ -335,6 +335,7 @@ func _draw() -> void:
 	_draw_village_details()
 	_draw_forest()
 	_draw_forest_floor()
+	_draw_ambient_atmosphere()
 	_draw_resources()
 	_draw_attack_effect()
 	_draw_skill_effect()
@@ -483,6 +484,29 @@ func _draw_forest_floor() -> void:
 		else:
 			draw_circle(p, 4, Color("#9a805a"))
 			draw_circle(p + Vector2(6, 2), 3, Color("#b39a70"))
+
+func _draw_ambient_atmosphere() -> void:
+	# Bruma suave, luciérnagas y motas de luz para dar profundidad sin cargar el móvil.
+	for i in range(22):
+		var phase := world_time * (0.42 + float(i % 4) * 0.09) + float(i) * 2.17
+		var x := 470.0 + cos(phase * 0.73) * (115.0 + float(i % 5) * 17.0)
+		var y := 420.0 + sin(phase) * (68.0 + float(i % 3) * 13.0)
+		var glow := 0.24 + 0.22 * (0.5 + 0.5 * sin(phase * 1.8))
+		draw_circle(Vector2(x, y), 5.0 + float(i % 3), Color(0.64, 0.91, 0.68, glow * 0.16))
+		draw_circle(Vector2(x, y), 1.4 + float(i % 2) * 0.5, Color(0.86, 1.0, 0.72, glow))
+	# Luces cálidas en los faroles de la aldea.
+	for p in [Vector2(910, 745), Vector2(1510, 705), Vector2(1080, 925)]:
+		var pulse := 0.82 + 0.18 * sin(world_time * 2.2 + p.x)
+		draw_circle(p + Vector2(0, -15), 24.0 * pulse, Color(1.0, 0.72, 0.32, 0.055))
+		draw_circle(p + Vector2(0, -15), 12.0 * pulse, Color(1.0, 0.83, 0.48, 0.09))
+	# Pequeñas hojas arrastradas por el viento en los bordes del bosque.
+	for i in range(14):
+		var travel := fposmod(world_time * (24.0 + float(i % 4) * 7.0) + float(i) * 137.0, 620.0)
+		var p := Vector2(170.0 + travel, 210.0 + float((i * 83) % 980) + sin(world_time + float(i)) * 8.0)
+		if Rect2(780, 550, 760, 500).has_point(p):
+			continue
+		var leaf_color := Color("#a6b96b") if i % 2 == 0 else Color("#c2a56b")
+		draw_line(p, p + Vector2(5, -3), Color(leaf_color.r, leaf_color.g, leaf_color.b, 0.72), 2.0)
 
 func _draw_resources() -> void:
 	for i in range(RESOURCES.size()):
