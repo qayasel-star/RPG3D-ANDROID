@@ -47,8 +47,8 @@ La escena principal activa es `scenes/main_2d.tscn`, controlada por `scripts/mai
 
 - La automatización de Godot 4.3 importa los recursos y ejecuta un smoke test de la escena principal.
 - Ese smoke test verifica carga básica; no certifica la calidad artística ni sustituye la revisión visual interactiva.
-- La prueba manual en teléfono y la auditoría de rendimiento siguen pendientes.
-- No se ha generado APK en esta fase. La exportación Android permanece aplazada hasta cerrar la calidad visual y la jugabilidad.
+- La prueba manual en teléfono, la auditoría de rendimiento y la revisión de la APK instalada siguen pendientes.
+- Se ha autorizado una APK beta temprana para pruebas de instalación y jugabilidad, aunque el arte y parte del contenido sigan provisionales. La compilación automatizada se ejecuta por separado y debe confirmarse como exitosa antes de distribuir el archivo. La beta no representa el cierre visual ni la versión final.
 
 ## Regla de aceptación
 
