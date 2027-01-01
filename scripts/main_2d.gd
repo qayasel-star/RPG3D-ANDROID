@@ -417,34 +417,14 @@ func _update_enemies(delta: float) -> void:
 		if not bool(enemy.alive):
 			continue
 		enemy.attack_cooldown = maxf(0.0, float(enemy.attack_cooldown) - delta)
+		var was_winding := float(enemy.attack_timer) > 0.0
 		enemy.attack_timer = maxf(0.0, float(enemy.attack_timer) - delta)
 		var to_player: Vector2 = player_pos - enemy.pos
 		var distance := to_player.length()
 		var home_distance: float = enemy.pos.distance_to(enemy.home)
-		var aggro_range: float = float(enemy.aggro)
 		var desired_state := "idle"
-		if distance <= aggro_range and home_distance < 430.0:
-			if distance > 54.0 and float(enemy.attack_timer) <= 0.0:
-				desired_state = "chase"
-				var speed: float = float(enemy.speed)
-				var candidate: Vector2 = enemy.pos + to_player.normalized() * speed * delta
-				if not _blocked(candidate):
-					enemy.pos = candidate
-			elif distance <= 54.0:
-				if float(enemy.attack_timer) <= 0.0 and float(enemy.attack_cooldown) <= 0.0:
-					enemy.attack_timer = float(enemy.windup)
-					desired_state = "windup"
-				elif float(enemy.attack_timer) > 0.0:
-					desired_state = "windup"
-		else:
-			if home_distance > 12.0:
-				desired_state = "return"
-				var home_direction: Vector2 = enemy.home - enemy.pos
-				var return_step: Vector2 = enemy.pos + home_direction.normalized() * float(enemy.speed) * 0.65 * delta
-				if not _blocked(return_step):
-					enemy.pos = return_step
-		if float(enemy.attack_timer) <= 0.0 and desired_state == "windup":
-			if distance <= 66.0 and dodge_timer <= 0.0 and player_invulnerability <= 0.0:
+		if was_winding and float(enemy.attack_timer) <= 0.0:
+			if distance <= 72.0 and dodge_timer <= 0.0 and player_invulnerability <= 0.0:
 				player_health = maxi(0, player_health - (9 if enemy.name == "Limo sombrío" else 6))
 				health_label.text = "VIDA  %d/100" % player_health
 				if player_health == 0:
@@ -455,6 +435,23 @@ func _update_enemies(delta: float) -> void:
 				_save_game()
 			enemy.attack_cooldown = 1.15 if enemy.name == "Limo sombrío" else 1.35
 			desired_state = "recover"
+		elif float(enemy.attack_timer) > 0.0:
+			desired_state = "windup"
+		elif distance <= float(enemy.aggro) and home_distance < 430.0:
+			if distance > 54.0:
+				desired_state = "chase"
+				var candidate: Vector2 = enemy.pos + to_player.normalized() * float(enemy.speed) * delta
+				if not _blocked(candidate):
+					enemy.pos = candidate
+			elif float(enemy.attack_cooldown) <= 0.0:
+				enemy.attack_timer = float(enemy.windup)
+				desired_state = "windup"
+		elif home_distance > 12.0:
+			desired_state = "return"
+			var home_direction: Vector2 = enemy.home - enemy.pos
+			var return_step: Vector2 = enemy.pos + home_direction.normalized() * float(enemy.speed) * 0.65 * delta
+			if not _blocked(return_step):
+				enemy.pos = return_step
 		if i < enemy_visuals.size():
 			enemy_visuals[i].call("set_state", desired_state)
 
