@@ -1,0 +1,379 @@
+extends Node2D
+
+const WORLD_SIZE := Vector2(2200.0, 1500.0)
+const PLAYER_SPEED := 245.0
+const NPCS := [
+	{"name":"Maela","role":"Guardiana","pos":Vector2(1080, 730),"color":Color("#d7a56c")},
+	{"name":"Taren","role":"Cartógrafo","pos":Vector2(1190, 690),"color":Color("#6b9bb8")},
+	{"name":"Iria","role":"Herborista","pos":Vector2(1000, 820),"color":Color("#9dbb78")},
+	{"name":"Eldo","role":"Artesano","pos":Vector2(1260, 820),"color":Color("#bc8057")},
+	{"name":"Nima","role":"Vecina","pos":Vector2(930, 900),"color":Color("#c78ca9")},
+	{"name":"Borin","role":"Granjero","pos":Vector2(1400, 900),"color":Color("#d2b36e")},
+	{"name":"Sella","role":"Comerciante","pos":Vector2(1320, 700),"color":Color("#b68ed0")},
+	{"name":"Oren","role":"Aprendiz de guardia","pos":Vector2(880, 720),"color":Color("#7e9cba")}
+]
+const RESOURCES := [
+	{"name":"Hierba luminosa","pos":Vector2(620, 610),"color":Color("#9cda77"),"count":2},
+	{"name":"Cristal verde","pos":Vector2(1650, 500),"color":Color("#70e0c0"),"count":1},
+	{"name":"Setas azules","pos":Vector2(520, 1120),"color":Color("#9c91e8"),"count":3},
+	{"name":"Mineral de cobre","pos":Vector2(1800, 1050),"color":Color("#d99b65"),"count":1}
+]
+var player_pos := Vector2(1080, 1030)
+var player_facing := Vector2.DOWN
+var joystick_vector := Vector2.ZERO
+var camera_offset := Vector2.ZERO
+var inventory: Dictionary = {}
+var collected := {}
+var dialogue_text := "El Valle Esmeralda guarda secretos antiguos."
+var dialogue_name := "Maela"
+var dialogue_timer := 4.0
+var quest_progress := 0
+var world_time := 0.0
+var action_button: Button
+var dialogue_label: Label
+var quest_label: Label
+var inventory_label: Label
+var joystick: Control
+var interact_button: Button
+var nearby_label: Label
+var obstacles: Array[Rect2] = []
+
+func _ready() -> void:
+	_setup_obstacles()
+	_build_interface()
+	queue_redraw()
+
+func _setup_obstacles() -> void:
+	obstacles = [
+		Rect2(850, 610, 180, 100), Rect2(1160, 580, 190, 110),
+		Rect2(930, 840, 170, 100), Rect2(1320, 820, 180, 110),
+		Rect2(1070, 250, 240, 90)
+	]
+
+func _build_interface() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var hud := Control.new()
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(hud)
+
+	var title := Label.new()
+	title.text = "VALLE ESMERALDA"
+	title.position = Vector2(24, 18)
+	title.add_theme_font_size_override("font_size", 23)
+	title.add_theme_color_override("font_color", Color("#f7edcf"))
+	title.add_theme_color_override("font_shadow_color", Color("#24352b"))
+	title.add_theme_constant_override("shadow_offset_x", 2)
+	title.add_theme_constant_override("shadow_offset_y", 2)
+	hud.add_child(title)
+
+	quest_label = Label.new()
+	quest_label.text = "✦  Explora el valle  ·  Habla con sus habitantes"
+	quest_label.position = Vector2(26, 52)
+	quest_label.add_theme_font_size_override("font_size", 15)
+	quest_label.add_theme_color_override("font_color", Color("#dce9c8"))
+	hud.add_child(quest_label)
+
+	inventory_label = Label.new()
+	inventory_label.text = "MOCHILA  0 objetos"
+	inventory_label.position = Vector2(26, 82)
+	inventory_label.add_theme_font_size_override("font_size", 14)
+	inventory_label.add_theme_color_override("font_color", Color("#f5dfae"))
+	hud.add_child(inventory_label)
+
+	var joystick_panel := Control.new()
+	joystick_panel.position = Vector2(26, -190)
+	joystick_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick_panel.custom_minimum_size = Vector2(164, 164)
+	joystick_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	joystick_panel.draw.connect(_draw_joystick.bind(joystick_panel))
+	joystick_panel.gui_input.connect(_on_joystick_input)
+	hud.add_child(joystick_panel)
+	joystick = joystick_panel
+
+	interact_button = Button.new()
+	interact_button.text = "INTERACTUAR"
+	interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	interact_button.position = Vector2(-190, -104)
+	interact_button.size = Vector2(164, 64)
+	interact_button.add_theme_font_size_override("font_size", 16)
+	interact_button.add_theme_color_override("font_color", Color("#fff5d8"))
+	interact_button.add_theme_stylebox_override("normal", _button_style(Color("#426e56")))
+	interact_button.add_theme_stylebox_override("pressed", _button_style(Color("#2d503f")))
+	interact_button.pressed.connect(_interact)
+	hud.add_child(interact_button)
+
+	var journal := Button.new()
+	journal.text = "DIARIO"
+	journal.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	journal.position = Vector2(-190, -180)
+	journal.size = Vector2(164, 54)
+	journal.add_theme_font_size_override("font_size", 14)
+	journal.add_theme_stylebox_override("normal", _button_style(Color("#725c43")))
+	journal.pressed.connect(_show_journal)
+	hud.add_child(journal)
+
+	var message_panel := Panel.new()
+	message_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	message_panel.position = Vector2(-260, -104)
+	message_panel.size = Vector2(520, 76)
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.10, 0.16, 0.13, 0.92)
+	panel_style.border_color = Color("#c5aa75")
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(12)
+	message_panel.add_theme_stylebox_override("panel", panel_style)
+	hud.add_child(message_panel)
+	dialogue_label = Label.new()
+	dialogue_label.position = Vector2(14, 10)
+	dialogue_label.size = Vector2(492, 56)
+	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dialogue_label.add_theme_font_size_override("font_size", 15)
+	dialogue_label.add_theme_color_override("font_color", Color("#f6edda"))
+	dialogue_label.text = "Bienvenido al Valle Esmeralda. Acércate a alguien y pulsa INTERACTUAR."
+	message_panel.add_child(dialogue_label)
+
+func _button_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = Color("#d9c18f")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	return style
+
+func _draw_joystick(panel: Control) -> void:
+	var center := panel.size * 0.5
+	panel.draw_circle(center, 68, Color(0.08, 0.12, 0.10, 0.36))
+	panel.draw_arc(center, 68, 0, TAU, 48, Color(0.83, 0.78, 0.61, 0.7), 3)
+	panel.draw_circle(center + joystick_vector * 43.0, 29, Color(0.79, 0.72, 0.54, 0.88))
+	panel.draw_arc(center + joystick_vector * 43.0, 29, 0, TAU, 32, Color("#fff0c8"), 2)
+
+func _on_joystick_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouseButton or event is InputEventMouseMotion:
+		var pressed := true
+		if event is InputEventScreenTouch or event is InputEventMouseButton:
+			pressed = event.pressed
+		if not pressed:
+			joystick_vector = Vector2.ZERO
+		else:
+			var center := joystick.size * 0.5
+			var point := event.position
+			joystick_vector = ((point - center) / 58.0).limit_length(1.0)
+		joystick.queue_redraw()
+
+func _process(delta: float) -> void:
+	world_time += delta
+	var input_dir := joystick_vector
+	input_dir.x += float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
+	input_dir.y += float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
+	input_dir = input_dir.limit_length(1.0)
+	if input_dir.length_squared() > 0.01:
+		player_facing = input_dir.normalized()
+		var next_pos := player_pos + input_dir.normalized() * PLAYER_SPEED * delta
+		next_pos.x = clampf(next_pos.x, 36, WORLD_SIZE.x - 36)
+		next_pos.y = clampf(next_pos.y, 36, WORLD_SIZE.y - 36)
+		if not _blocked(next_pos):
+			player_pos = next_pos
+	camera_offset = player_pos - get_viewport_rect().size * 0.5
+	camera_offset.x = clampf(camera_offset.x, 0, WORLD_SIZE.x - get_viewport_rect().size.x)
+	camera_offset.y = clampf(camera_offset.y, 0, WORLD_SIZE.y - get_viewport_rect().size.y)
+	queue_redraw()
+	if dialogue_timer > 0:
+		dialogue_timer -= delta
+
+func _blocked(point: Vector2) -> bool:
+	for rect in obstacles:
+		if rect.grow(20).has_point(point):
+			return true
+	if point.distance_to(Vector2(460, 430)) < 125:
+		return true
+	return false
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color("#527c4b"))
+	_draw_grass()
+	_draw_lake()
+	_draw_paths()
+	_draw_village()
+	_draw_forest()
+	_draw_resources()
+	_draw_characters()
+	_draw_player()
+
+func _draw_grass() -> void:
+	for y in range(18, 1500, 44):
+		for x in range(18, 2200, 44):
+			var seed := int(x * 13 + y * 7) % 17
+			var color := Color("#638b50") if seed % 3 == 0 else Color("#5b844c")
+			draw_circle(Vector2(x + seed, y + (seed % 5) * 2), 2.2, color)
+	for i in range(90):
+		var x := float((i * 173 + 91) % 2160 + 20)
+		var y := float((i * 97 + 137) % 1460 + 20)
+		draw_line(Vector2(x, y), Vector2(x + 4, y - 8), Color("#91a96a"), 2)
+
+func _draw_lake() -> void:
+	draw_ellipse(Vector2(470, 420), Vector2(190, 126), Color("#345e62"))
+	draw_ellipse(Vector2(470, 410), Vector2(178, 112), Color("#4f9290"))
+	draw_ellipse(Vector2(455, 392), Vector2(116, 54), Color("#69aaa0"))
+	for i in range(13):
+		var x := 360.0 + float((i * 47) % 220)
+		var y := 380.0 + float((i * 31) % 90)
+		draw_arc(Vector2(x, y), 8 + float(i % 4) * 3, 0.1, 2.8, 18, Color(0.76, 0.88, 0.77, 0.28), 2)
+
+func _draw_paths() -> void:
+	var path := PackedVector2Array([Vector2(560, 420), Vector2(730, 500), Vector2(850, 690), Vector2(1080, 740), Vector2(1320, 730), Vector2(1510, 890), Vector2(1700, 1110)])
+	draw_polyline(path, Color("#9b825c"), 66, true)
+	draw_polyline(path, Color("#b69a6c"), 56, true)
+	for i in range(32):
+		var t := float(i) / 31.0
+		var p := Vector2(560, 420).lerp(Vector2(850, 690), t)
+		draw_circle(p + Vector2(sin(t * 30) * 12, cos(t * 20) * 8), 2.5, Color("#806c4e"))
+
+func _draw_village() -> void:
+	_draw_house(Vector2(940, 640), Vector2(160, 112), Color("#b98c5f"))
+	_draw_house(Vector2(1190, 610), Vector2(174, 120), Color("#c49a68"))
+	_draw_house(Vector2(1010, 850), Vector2(150, 106), Color("#a97d58"))
+	_draw_house(Vector2(1390, 850), Vector2(174, 118), Color("#bd9162"))
+	draw_circle(Vector2(1160, 760), 34, Color("#8c795c"))
+	draw_circle(Vector2(1160, 760), 27, Color("#6b9c91"))
+	draw_arc(Vector2(1160, 760), 34, 0, TAU, 40, Color("#d1bd91"), 5)
+	draw_rect(Rect2(1280, 690, 120, 54), Color("#9d6845"))
+	draw_colored_polygon(PackedVector2Array([Vector2(1265, 690),Vector2(1340, 645),Vector2(1415, 690)]), Color("#a94f43"))
+	draw_rect(Rect2(1265, 739, 150, 8), Color("#d3b17c"))
+
+func _draw_house(pos: Vector2, size: Vector2, wall: Color) -> void:
+	draw_rect(Rect2(pos + Vector2(0, 22), size), Color("#594936"))
+	draw_rect(Rect2(pos + Vector2(7, 29), size - Vector2(14, 7)), wall)
+	draw_colored_polygon(PackedVector2Array([pos + Vector2(-15, 30), pos + Vector2(size.x * 0.5, -22), pos + Vector2(size.x + 15, 30)]), Color("#69483b"))
+	draw_line(pos + Vector2(size.x * 0.5, 0), pos + Vector2(size.x * 0.5, 28), Color("#d2a978"), 4)
+	draw_rect(Rect2(pos + Vector2(size.x * 0.5 - 13, size.y - 32), Vector2(26, 60)), Color("#604332"))
+	draw_rect(Rect2(pos + Vector2(20, 48), Vector2(24, 22)), Color("#8bc0b4"))
+	draw_rect(Rect2(pos + Vector2(size.x - 46, 48), Vector2(24, 22)), Color("#8bc0b4"))
+
+func _draw_forest() -> void:
+	for i in range(68):
+		var x := float((i * 149 + 60) % 2100 + 40)
+		var y := float((i * 223 + 80) % 1400 + 40)
+		if Rect2(780, 550, 760, 500).has_point(Vector2(x,y)) or Vector2(x,y).distance_to(Vector2(470,420)) < 230:
+			continue
+		_draw_tree(Vector2(x,y), 0.72 + float(i % 5) * 0.12)
+
+func _draw_tree(pos: Vector2, scale: float) -> void:
+	draw_ellipse(pos + Vector2(7, 19) * scale, Vector2(27, 12) * scale, Color(0.16, 0.23, 0.15, 0.35))
+	draw_rect(Rect2(pos + Vector2(-6, -4) * scale, Vector2(12, 34) * scale), Color("#76543a"))
+	draw_circle(pos + Vector2(0, -16) * scale, 27 * scale, Color("#34583b"))
+	draw_circle(pos + Vector2(-15, -27) * scale, 19 * scale, Color("#4f7848"))
+	draw_circle(pos + Vector2(15, -30) * scale, 20 * scale, Color("#62884e"))
+	draw_circle(pos + Vector2(-3, -40) * scale, 15 * scale, Color("#78985a"))
+
+func _draw_resources() -> void:
+	for i in range(RESOURCES.size()):
+		if collected.has(i):
+			continue
+		var item: Dictionary = RESOURCES[i]
+		var p: Vector2 = item.pos
+		draw_circle(p + Vector2(0, 8), 15, Color(0.1, 0.14, 0.1, 0.3))
+		draw_colored_polygon(PackedVector2Array([p + Vector2(-12, 8), p + Vector2(-7, -10), p + Vector2(0, -19), p + Vector2(10, -7), p + Vector2(12, 8)]), item.color)
+		draw_line(p + Vector2(0, -14), p + Vector2(0, 4), Color(1,1,1,0.5), 2)
+
+func _draw_characters() -> void:
+	for i in range(NPCS.size()):
+		var npc: Dictionary = NPCS[i]
+		var p: Vector2 = npc.pos
+		var bob := sin(world_time * 2.0 + i) * 2.0
+		_draw_person(p + Vector2(0, bob), npc.color, false)
+		draw_string(ThemeDB.fallback_font, p + Vector2(-26, -28 + bob), npc.name, HORIZONTAL_ALIGNMENT_CENTER, 72, 13, Color("#fff1d0"))
+	for i in range(5):
+		var p := Vector2(660 + i * 48, 960 + sin(world_time * 1.7 + i) * 8)
+		_draw_person(p, Color("#b6a36c"), true)
+
+func _draw_person(pos: Vector2, tunic: Color, animal: bool) -> void:
+	if animal:
+		draw_ellipse(pos + Vector2(0, 8), Vector2(17, 8), Color(0.1,0.15,0.1,0.25))
+		draw_ellipse(pos, Vector2(15, 10), tunic)
+		draw_circle(pos + Vector2(11, -4), 7, tunic.lightened(0.12))
+		return
+	draw_ellipse(pos + Vector2(0, 13), Vector2(13, 6), Color(0.1,0.15,0.1,0.3))
+	draw_rect(Rect2(pos + Vector2(-8, 2), Vector2(7, 13)), Color("#51443a"))
+	draw_rect(Rect2(pos + Vector2(1, 2), Vector2(7, 13)), Color("#51443a"))
+	draw_circle(pos + Vector2(0, -5), 13, tunic)
+	draw_circle(pos + Vector2(0, -18), 8, Color("#d9ad82"))
+	draw_arc(pos + Vector2(0, -18), 8, PI, TAU, 18, Color("#594336"), 4)
+
+func _draw_player() -> void:
+	var screen_pos := player_pos - camera_offset
+	draw_ellipse(screen_pos + Vector2(0, 14), Vector2(16, 7), Color(0.08,0.12,0.08,0.42))
+	draw_rect(Rect2(screen_pos + Vector2(-9, 0), Vector2(7, 15)), Color("#493a30"))
+	draw_rect(Rect2(screen_pos + Vector2(2, 0), Vector2(7, 15)), Color("#493a30"))
+	draw_circle(screen_pos + Vector2(0, -7), 15, Color("#47785d"))
+	draw_circle(screen_pos + Vector2(0, -22), 9, Color("#d9ad86"))
+	draw_arc(screen_pos + Vector2(0, -22), 9, PI, TAU, 20, Color("#5a4234"), 4)
+	draw_line(screen_pos, screen_pos + player_facing * 23, Color("#f5e5b6"), 3)
+
+func _interact() -> void:
+	var best_npc := -1
+	var best_distance := 100000.0
+	for i in range(NPCS.size()):
+		var p: Vector2 = NPCS[i].pos
+		var d := player_pos.distance_to(p)
+		if d < best_distance:
+			best_distance = d
+			best_npc = i
+	if best_npc >= 0 and best_distance < 92:
+		var npc: Dictionary = NPCS[best_npc]
+		dialogue_name = npc.name
+		dialogue_text = _npc_line(npc.name)
+		dialogue_label.text = "%s  ·  %s\n%s" % [npc.name, npc.role, dialogue_text]
+		dialogue_timer = 8.0
+		quest_progress = mini(quest_progress + 1, NPCS.size())
+		quest_label.text = "✦  Conoce Greenhollow  ·  %d/%d habitantes" % [quest_progress, NPCS.size()]
+		return
+	for i in range(RESOURCES.size()):
+		if collected.has(i):
+			continue
+		var item: Dictionary = RESOURCES[i]
+		if player_pos.distance_to(item.pos) < 86:
+			collected[i] = true
+			inventory[item.name] = int(inventory.get(item.name, 0)) + int(item.count)
+			var total := 0
+			for value in inventory.values():
+				total += int(value)
+			inventory_label.text = "MOCHILA  %d objetos" % total
+			dialogue_label.text = "Recolectaste %d: %s." % [item.count, item.name]
+			dialogue_timer = 5.0
+			queue_redraw()
+			return
+	dialogue_label.text = "Acércate a un habitante o a un recurso para interactuar."
+	dialogue_timer = 3.0
+
+func _npc_line(npc_name: String) -> String:
+	match npc_name:
+		"Maela": return "El valle parece tranquilo, pero algo antiguo se agita bajo las ruinas."
+		"Taren": return "He cartografiado senderos que ayer no existían. La Quietud cambia el paisaje."
+		"Iria": return "Estas hierbas brillan cuando los fragmentos del cristal están cerca."
+		"Eldo": return "El metal de las ruinas no se parece a nada que haya trabajado."
+		"Nima": return "Por las noches, las luciérnagas forman símbolos sobre la laguna."
+		"Borin": return "Mis animales evitan el bosque desde que el silencio llegó."
+		"Sella": return "Traigo provisiones y escucho rumores de caminos olvidados."
+		"Oren": return "Algún día protegeré Greenhollow como Maela."
+	return "Me alegra verte, viajero."
+
+func _show_journal() -> void:
+	dialogue_label.text = "DIARIO  ·  Explora Greenhollow y habla con sus ocho habitantes.\nProgreso: %d/%d." % [quest_progress, NPCS.size()]
+	dialogue_timer = 6.0
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
+		_interact()
+
+func draw_ellipse(center: Vector2, radius: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in range(32):
+		var angle := TAU * float(i) / 32.0
+		points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+	draw_colored_polygon(points, color)
