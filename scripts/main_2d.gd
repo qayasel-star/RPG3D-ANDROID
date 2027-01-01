@@ -61,9 +61,9 @@ var class_label: Label
 var skill_button: Button
 var dodge_button: Button
 var enemies: Array[Dictionary] = [
-	{"name":"Limo errante","pos":Vector2(720, 760),"home":Vector2(720, 760),"hp":3,"alive":true,"speed":58.0,"aggro":290.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.42,"hit_timer":0.0},
-	{"name":"Limo errante","pos":Vector2(1740, 720),"home":Vector2(1740, 720),"hp":3,"alive":true,"speed":64.0,"aggro":310.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.38,"hit_timer":0.0},
-	{"name":"Limo sombrío","pos":Vector2(570, 1260),"home":Vector2(570, 1260),"hp":4,"alive":true,"speed":82.0,"aggro":390.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.58,"hit_timer":0.0}
+	{"name":"Limo errante","pos":Vector2(720, 760),"home":Vector2(720, 760),"hp":3,"max_hp":3,"alive":true,"speed":58.0,"aggro":290.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.42,"hit_timer":0.0},
+	{"name":"Limo errante","pos":Vector2(1740, 720),"home":Vector2(1740, 720),"hp":3,"max_hp":3,"alive":true,"speed":64.0,"aggro":310.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.38,"hit_timer":0.0},
+	{"name":"Limo sombrío","pos":Vector2(570, 1260),"home":Vector2(570, 1260),"hp":4,"max_hp":4,"alive":true,"speed":82.0,"aggro":390.0,"attack_timer":0.0,"attack_cooldown":0.0,"windup":0.58,"hit_timer":0.0}
 ]
 var obstacles: Array[Rect2] = []
 var player_sprite: AnimatedSprite2D
@@ -498,7 +498,7 @@ func _use_class_skill() -> void:
 					player_level += 1
 					player_health = mini(100, player_health + 20)
 			if i < enemy_visuals.size():
-				enemy_visuals[i].call("set_health", maxi(0, int(enemy.hp)), 4)
+				enemy_visuals[i].call("set_health", maxi(0, int(enemy.hp)), int(enemy.max_hp))
 				enemy_visuals[i].visible = bool(enemy.alive)
 		_update_class_label()
 		dialogue_label.text = "¡Nova arcana! %d criatura(s) alcanzadas." % hit_count
@@ -551,8 +551,13 @@ func _attack() -> void:
 	else:
 		var target: Dictionary = enemies[chosen]
 		target.hp = int(target.hp) - attack_damage
+		if chosen < enemy_visuals.size():
+			enemy_visuals[chosen].call("set_health", maxi(0, int(target.hp)), int(target.max_hp))
+			enemy_visuals[chosen].visible = bool(target.alive) and int(target.hp) > 0
 		if int(target.hp) <= 0:
 			target.alive = false
+			if chosen < enemy_visuals.size():
+				enemy_visuals[chosen].visible = false
 			player_xp += 15
 			while player_xp >= 30:
 				player_xp -= 30
@@ -736,7 +741,7 @@ func _setup_actor_visuals() -> void:
 		var enemy: Dictionary = enemies[index]
 		var visual := Node2D.new()
 		visual.set_script(visual_script)
-		visual.call("configure_enemy", str(enemy.name), int(enemy.hp), 4)
+		visual.call("configure_enemy", str(enemy.name), int(enemy.hp), int(enemy.max_hp))
 		visual.position = enemy.pos + Vector2(0, 17)
 		visual.name = "Enemy_%02d" % index
 		actor_layer.add_child(visual)
@@ -748,7 +753,7 @@ func _sync_actor_visuals() -> void:
 		var visual := enemy_visuals[index]
 		visual.position = enemy.pos + Vector2(0, 17)
 		visual.visible = bool(enemy.alive)
-		visual.call("set_health", int(enemy.hp), 4)
+		visual.call("set_health", int(enemy.hp), int(enemy.max_hp))
 
 func _setup_player_sprite() -> void:
 	var texture := load("res://assets/sprites/player_adventurer_atlas.png") as Texture2D
